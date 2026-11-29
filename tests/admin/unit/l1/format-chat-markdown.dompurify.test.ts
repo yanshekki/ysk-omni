@@ -3,13 +3,15 @@
  * Parser-level 3.5.0 behavior (SAFE_FOR_TEMPLATES reparse, IN_PLACE, custom
  * elements) needs a spec HTML parser. happy-dom 15 is not that parser and is
  * HOLD. Admin only sanitizes string HTML from marked with USE_PROFILES html.
+ *
+ * Do not statically import admin/src/pages/chat/deps — that barrel loads
+ * store.ts, which reads sessionStorage at module init. Same pattern as L2.
  */
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { installBrowserShim } from '../../helpers/browser-shim';
-import { formatChatMarkdown } from '../../../../admin/src/pages/chat/deps';
 
 installBrowserShim();
 
@@ -64,6 +66,14 @@ describe('vendored DOMPurify 3.5.0', () => {
 });
 
 describe('formatChatMarkdown sanitizer wiring', () => {
+  let formatChatMarkdown: (src: string) => string;
+
+  beforeAll(async () => {
+    ({ formatChatMarkdown } = await import(
+      '../../../../admin/src/pages/chat/deps'
+    ));
+  });
+
   afterEach(() => {
     const w = win();
     delete w.marked;
