@@ -4,6 +4,27 @@
 
 條目來自 git 歷史、標籤與 GitHub Release。
 
+## 1.0.10 — 2026-11-29
+
+### 安全
+
+- Admin 內嵌的 DOMPurify 由 **3.4.18** 升到 **3.5.0**（`public/admin/vendor/purify.min.js`，官方 3.5.0 壓縮檔）。3.5.0（2026-11-22）是安全版本；不會再有 3.4.x。GHSA-hrxw-jjj6-2g2j（低）：進一步的 `SAFE_FOR_TEMPLATES` 繞過，嵌套標籤可在消毒輸出再解析時重組模板表達式。同時加固 DOM 輸入的模板繞過、`IN_PLACE` 失敗關閉／hook 情況、自訂元素命名空間檢查，以及 hook 設定隔離。對話 markdown 仍對 marked 產出的**字串** HTML 用 `USE_PROFILES: { html: true }` 消毒 — 不用 `SAFE_FOR_TEMPLATES`、`IN_PLACE`、hook 或 `CUSTOM_ELEMENT_HANDLING`。DOMPurify 4 暫不升級。
+- 生產主機應使用 Node ≥22.23.5、≥24.22.3 或 ≥26.13.1。截至 2026-11-29，這些仍是各線上的現行版本（2026-11-11 之後沒有更新的 22／24／26 安全版本）。套件 `engines` 維持 `>=20`。CI 仍用 Node 24。
+
+### 依賴升級
+
+- `typescript-eslint` 8.73.0 → 8.74.0，連同對應的 `@typescript-eslint/*`（`adjacent-overload-signatures` 的 `ignoreAccessors`；解析器在 automatic JSX runtime 下 `jsxPragma` 為 null；外掛修正：no-implied-eval 的 switch discriminant、no-unsafe-enum-assignment、consistent-generic-constructors、no-deprecated 聯合型別屬性、array-type readonly 自動修正）。本倉庫使用 `tseslint.configs.recommended`（非 type-checked）。`no-unsafe-class-instance-assignment` 仍未啟用。不採用 canary 8.74.1-alpha.*。
+- lockfile 的 `@types/node` 由 22.20.5 升到 22.20.7（22.x 最新；不跳到 24／26）。其餘直接依賴在 lockfile 已是主版本內的最新版，沒有改動。
+
+### 內部／CI
+
+- 將套件版本升至 1.0.10、更新 Admin fixtures，並重建 Admin bundle，讓側欄顯示 v1.0.10。
+- 維運文件（英文與中文）於 2026-11-29 再核對 Node 現行版本：仍是 22.23.5、24.22.3 與 26.13.1。生產下限維持 ≥22.23.5、≥24.22.3 或 ≥26.13.1。`engines` 與 CI 的 Node 24 不變。
+- 新增 Admin DOMPurify 3.5.0 測試：核對官方壓縮檔、Admin `USE_PROFILES: { html: true }` 消毒接線，並確認 Admin 不用 `SAFE_FOR_TEMPLATES`、`IN_PLACE`、hook 或 `CUSTOM_ELEMENT_HANDLING`。
+
+GitHub Release：https://github.com/yanshekki/ysk-omni/releases/tag/v1.0.10
+比較：https://github.com/yanshekki/ysk-omni/compare/v1.0.9...v1.0.10
+
 ## 1.0.9 — 2026-11-22
 
 ### 修正
