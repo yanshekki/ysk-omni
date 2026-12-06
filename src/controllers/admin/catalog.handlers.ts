@@ -24,13 +24,14 @@ export const adminCatalogHandlers = {
     const hw = hardwareService.getProfile();
     const snap = vramScheduler.snapshot();
     const budgetMb = snap.budgetMb || hw.recommendedBudgetMb;
+    const fitCap = hw.recommendedBudgetMb || budgetMb;
     const packs = loadCuratedPacks().map((p) => ({
       ...p,
-      fit: assessModelFit(p.vramMb || 0, budgetMb),
+      fit: assessModelFit(p.vramMb || 0, fitCap),
     }));
     const local = pruneMissingFiles().models.map((m) => ({
       ...m,
-      fit: assessModelFit(m.vramMb || 0, budgetMb),
+      fit: assessModelFit(m.vramMb || 0, fitCap),
     }));
     const popular = loadPopularCache();
     res.status(200).json({

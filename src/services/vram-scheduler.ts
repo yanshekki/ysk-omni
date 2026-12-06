@@ -54,13 +54,18 @@ export function planFit(
 
 import { hardwareService } from './hardware.service';
 
+const DEFAULT_BUDGET = 24_000;
+
 function resolveDefaultBudgetMb(): number {
   const envVal = Number(process.env.OMNI_VRAM_MB);
   if (Number.isFinite(envVal) && envVal > 0) return Math.round(envVal);
   try {
-    return hardwareService.getProfile().recommendedBudgetMb || 24_000;
+    return Math.max(
+      DEFAULT_BUDGET,
+      hardwareService.getProfile().recommendedBudgetMb || DEFAULT_BUDGET,
+    );
   } catch {
-    return 24_000;
+    return DEFAULT_BUDGET;
   }
 }
 
