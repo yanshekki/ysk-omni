@@ -73,6 +73,22 @@
       "quants": [],
       "vramMb": 20000,
       "flag": "quality"
+    },
+    {
+      "id": "mlx-community/Qwen2.5-3B-Instruct-4bit",
+      "repoId": "mlx-community/Qwen2.5-3B-Instruct-4bit",
+      "modality": "text",
+      "runtime": "mlx",
+      "quants": [],
+      "vramMb": 2400
+    },
+    {
+      "id": "nomic-ai/nomic-embed-text-v1.5-GGUF",
+      "repoId": "nomic-ai/nomic-embed-text-v1.5-GGUF",
+      "modality": "embedding",
+      "runtime": "llamacpp",
+      "quants": ["Q8_0", "Q4_K_M"],
+      "vramMb": 384
     }
   ]
 }

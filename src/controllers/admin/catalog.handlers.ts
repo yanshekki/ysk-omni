@@ -10,6 +10,7 @@ import { pullModel } from '../../services/hf/client';
 import { recordPullIfOk } from '../../services/hf/record-pull';
 import { vramScheduler } from '../../services/vram-scheduler';
 import { engineManager } from '../../services/runtimes/engine-manager';
+import { hardwareService, assessModelFit } from '../../services/hardware.service';
 import { ExceptionFactory } from '../../exceptions/exception.factory';
 import { ECHO_MODEL_ID } from '../../services/runtimes/echo';
 import {
@@ -20,9 +21,17 @@ import {
 
 export const adminCatalogHandlers = {
   catalog: asyncHandler(async (_req: Request, res: Response) => {
-    const packs = loadCuratedPacks();
-    const local = pruneMissingFiles().models;
+    const hw = hardwareService.getProfile();
     const snap = vramScheduler.snapshot();
+    const budgetMb = snap.budgetMb || hw.recommendedBudgetMb;
+    const packs = loadCuratedPacks().map((p) => ({
+      ...p,
+      fit: assessModelFit(p.vramMb || 0, budgetMb),
+    }));
+    const local = pruneMissingFiles().models.map((m) => ({
+      ...m,
+      fit: assessModelFit(m.vramMb || 0, budgetMb),
+    }));
     const popular = loadPopularCache();
     res.status(200).json({
       packs,
@@ -30,7 +39,8 @@ export const adminCatalogHandlers = {
       echo: ECHO_MODEL_ID,
       loaded: engineManager.list(),
       usedMb: snap.usedMb,
-      budgetMb: snap.budgetMb,
+      budgetMb,
+      hardware: hw,
       popular: popular?.hits || [],
       popularSyncedAt: popular?.syncedAt || null,
     });
@@ -107,8 +117,44 @@ export const adminCatalogHandlers = {
       res.status(200).json({ ok: true, plan, ...vramScheduler.snapshot(), loaded: engineManager.list() });
       return;
     }
+    if (/^ollama\//i.test(id)) {
+      const eng = await engineManager.loadOllama(id, vramMb || 4096);
+      res.status(200).json({
+        ok: true,
+        engine: { id: eng.id, port: eng.port, kind: eng.kind },
+        ...vramScheduler.snapshot(),
+        loaded: engineManager.list(),
+      });
+      return;
+    }
     if (!entry) {
       throw ExceptionFactory.notFound('Model');
+    }
+    if (entry.runtime === 'mlx') {
+      const eng = await engineManager.loadMlx({
+        ...entry,
+        vramMb: vramMb || entry.vramMb,
+      });
+      res.status(200).json({
+        ok: true,
+        engine: { id: eng.id, port: eng.port, kind: eng.kind },
+        ...vramScheduler.snapshot(),
+        loaded: engineManager.list(),
+      });
+      return;
+    }
+    if (entry.runtime === 'ollama') {
+      const eng = await engineManager.loadOllama(
+        entry.id,
+        vramMb || entry.vramMb || 4096,
+      );
+      res.status(200).json({
+        ok: true,
+        engine: { id: eng.id, port: eng.port, kind: eng.kind },
+        ...vramScheduler.snapshot(),
+        loaded: engineManager.list(),
+      });
+      return;
     }
     if (!entry.path || !fs.existsSync(entry.path)) {
       throw ExceptionFactory.engineUnconfigured(

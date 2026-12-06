@@ -17,7 +17,21 @@
   "logout": "Log out",
   "shell": {
     "menu": "Open menu",
-    "closeMenu": "Close menu"
+    "closeMenu": "Close menu",
+    "groupWorkspace": "Workspace",
+    "groupCompute": "Models & Compute",
+    "groupGovernance": "Access & Governance",
+    "groupSystem": "System & Ops",
+    "quickJump": "Quick Jump",
+    "themeLight": "Light theme",
+    "themeDark": "Dark theme",
+    "themeAuto": "System theme",
+    "themeLabel": "Theme",
+    "cmdPlaceholder": "Search pages, models, or actions...",
+    "cmdEmpty": "No matching commands",
+    "cmdQuickActions": "Quick Actions",
+    "cmdCopyEndpoint": "Copy OpenAI Base URL (/v1)",
+    "activeModelHint": "Active model · Click to manage Catalog"
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -294,7 +308,12 @@
     "showLess": "Show less",
     "copy": "Copy",
     "copied": "Copied",
-    "copyFail": "Copy failed"
+    "copyFail": "Copy failed",
+    "viewCode": "View SDK / cURL Code",
+    "viewCodeShort": "Code",
+    "temperature": "Temperature",
+    "maxTokens": "Max Tokens",
+    "legacySessionOpts": "Advanced Session & Policy Options"
   },
   "status": {
     "success": "success",
@@ -396,7 +415,18 @@
     "authOtp": "OTP session",
     "encryption": "Encryption",
     "ready": "Ready",
-    "notReady": "Not ready"
+    "notReady": "Not ready",
+    "launchpadTitle": "Quick-Start Launchpad · Ready in 3 Steps",
+    "launchpadSub": "Verify runtime, pull a starter model, and connect your apps",
+    "stepInstall": "Check Runtime",
+    "step1Title": "Local Inference Runtime",
+    "step1Desc": "Install llama.cpp or Apple MLX with one click",
+    "step2Title": "Pull & Load Starter Model",
+    "step2Desc": "Choose a model matching your hardware memory badge",
+    "step3Title": "Test Studio & Connect SDK",
+    "step3Desc": "Stream in Chat or copy OpenAI / Cursor config",
+    "traffic24h": "24h Traffic & Latency Trend",
+    "avgLatency": "Avg Latency"
   },
   "chats": {
     "title": "Chat history",
@@ -491,7 +521,11 @@
     "modelsCount": "{n} models",
     "modelsExtra": "Additional model ids",
     "modelsExtraHint": "One model id per line for ids not listed above.",
-    "modelsPlaceholder": "org/repo:Q4_K_M"
+    "modelsPlaceholder": "org/repo:Q4_K_M",
+    "quickConnectTitle": "Quick Connect & SDK Snippets",
+    "quickConnectBtn": "Quick Connect",
+    "connectShort": "SDK",
+    "copiedNewKey": "New API key copied to clipboard"
   },
   "docs": {
     "title": "Documents",
@@ -705,7 +739,7 @@
   "catalog": {
     "title": "Catalog",
     "intro": "Search and pull models from Hugging Face, then load a local GGUF into llama-server.",
-    "tabPacks": "Curated packs",
+    "tabPacks": "Curated Packs",
     "tabLocal": "Local models",
     "tabHub": "Hugging Face",
     "kpiLoaded": "Loaded",
@@ -782,8 +816,12 @@
       "image": "Image",
       "video": "Video",
       "tts": "Speech",
-      "stt": "Transcribe"
-    }
+      "stt": "Transcribe",
+      "embedding": "Embeddings"
+    },
+    "fitOk": "Fits",
+    "fitTight": "Tight",
+    "fitExceeds": "Over Budget"
   },
   "runtimes": {
     "title": "Runtimes",
@@ -1355,7 +1393,10 @@
     "ipLabel": "IP",
     "uaLabel": "UA",
     "httpStatus": "HTTP",
-    "appVersion": "v{v}"
+    "appVersion": "v{v}",
+    "copy": "Copy",
+    "copied": "Copied to clipboard",
+    "saved": "Saved successfully"
   },
   "errors": {
     "unauthorized": "Invalid or missing credentials. Please sign in again.",

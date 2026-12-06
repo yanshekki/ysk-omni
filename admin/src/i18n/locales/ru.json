@@ -17,7 +17,21 @@
   "logout": "Выйти",
   "shell": {
     "menu": "Открыть меню",
-    "closeMenu": "Закрыть меню"
+    "closeMenu": "Закрыть меню",
+    "groupWorkspace": "Рабочая область",
+    "groupCompute": "Модели и вычисления",
+    "groupGovernance": "Доступ и политики",
+    "groupSystem": "Система и эксплуатация",
+    "quickJump": "Быстрый переход",
+    "themeLight": "Светлая тема",
+    "themeDark": "Тёмная тема",
+    "themeAuto": "Системная тема",
+    "themeLabel": "Тема",
+    "cmdPlaceholder": "Поиск страниц, моделей или действий...",
+    "cmdEmpty": "Команды не найдены",
+    "cmdQuickActions": "Быстрые действия",
+    "cmdCopyEndpoint": "Скопировать базовый URL OpenAI (/v1)",
+    "activeModelHint": "Активная модель · Нажмите для управления каталогом"
   },
   "nav": {
     "dashboard": "Панель",
@@ -294,7 +308,12 @@
     "showLess": "Свернуть",
     "copy": "Копировать",
     "copied": "Скопировано",
-    "copyFail": "Не удалось скопировать"
+    "copyFail": "Не удалось скопировать",
+    "viewCode": "Код SDK / cURL",
+    "viewCodeShort": "Код",
+    "temperature": "Температура",
+    "maxTokens": "Макс. токенов",
+    "legacySessionOpts": "Расширенные параметры сессии и политик"
   },
   "status": {
     "success": "успех",
@@ -396,7 +415,18 @@
     "authOtp": "Сеанс OTP",
     "encryption": "Шифрование",
     "ready": "Готово",
-    "notReady": "Не готово"
+    "notReady": "Не готово",
+    "launchpadTitle": "Быстрый старт · Готово за 3 шага",
+    "launchpadSub": "Проверьте среду, загрузите модель и подключите приложения",
+    "stepInstall": "Проверить среду",
+    "step1Title": "Локальная среда инференса",
+    "step1Desc": "Установите llama.cpp или Apple MLX в один клик",
+    "step2Title": "Скачать и загрузить стартовую модель",
+    "step2Desc": "Выберите модель, подходящую под объём памяти",
+    "step3Title": "Проверить Studio и подключить SDK",
+    "step3Desc": "Протестируйте чат или скопируйте конфиг OpenAI / Cursor",
+    "traffic24h": "Трафик и задержка за 24 ч",
+    "avgLatency": "Средняя задержка"
   },
   "chats": {
     "title": "История чата",
@@ -491,7 +521,11 @@
     "modelsCount": "{n} моделей",
     "modelsExtra": "Дополнительные id моделей",
     "modelsExtraHint": "Один id модели на строку для id, которых нет в списке выше.",
-    "modelsPlaceholder": "org/repo:Q4_K_M"
+    "modelsPlaceholder": "org/repo:Q4_K_M",
+    "quickConnectTitle": "Быстрое подключение и примеры SDK",
+    "quickConnectBtn": "Подключить",
+    "connectShort": "SDK",
+    "copiedNewKey": "Новый API-ключ скопирован в буфер обмена"
   },
   "docs": {
     "title": "Документы",
@@ -705,7 +739,7 @@
   "catalog": {
     "title": "Каталог",
     "intro": "Ищите и скачивайте модели с Hugging Face, затем загрузите локальный GGUF в llama-server.",
-    "tabPacks": "Подборки пакетов",
+    "tabPacks": "Рекомендуемые пакеты",
     "tabLocal": "Локальные модели",
     "tabHub": "Hugging Face",
     "kpiLoaded": "Загружено",
@@ -782,8 +816,12 @@
       "image": "Изображение",
       "video": "Видео",
       "tts": "Речь",
-      "stt": "Расшифровать"
-    }
+      "stt": "Расшифровать",
+      "embedding": "Эмбеддинги"
+    },
+    "fitOk": "Подходит",
+    "fitTight": "Впритык",
+    "fitExceeds": "Превышает лимит"
   },
   "runtimes": {
     "title": "Среды выполнения",
@@ -1355,7 +1393,10 @@
     "ipLabel": "IP",
     "uaLabel": "UA",
     "httpStatus": "HTTP",
-    "appVersion": "v{v}"
+    "appVersion": "v{v}",
+    "copy": "Копировать",
+    "copied": "Скопировано в буфер обмена",
+    "saved": "Успешно сохранено"
   },
   "errors": {
     "unauthorized": "Недействительные или отсутствующие учётные данные. Войдите снова.",

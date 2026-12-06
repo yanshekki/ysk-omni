@@ -52,6 +52,8 @@ import {
 import { engineManager } from './runtimes/engine-manager';
 import { llamaServerBin } from './runtimes/llama-server';
 import { vllmAvailable } from './runtimes/vllm';
+import { mlxAvailable } from './runtimes/mlx';
+import { ollamaAvailable } from './runtimes/ollama';
 import { findEntry } from './hf/registry';
 import { engineSessionMapService } from './engine-session-map.service';
 import { policyService } from './policy.service';
@@ -284,11 +286,20 @@ export class ChatService {
       return this.executeEchoCompletion(dto, ctx, res, model, stream);
     }
     const gguf = findEntry(model);
+    const wantsMlx =
+      gguf?.runtime === 'mlx' || /^mlx-community\//i.test(model);
+    const wantsOllama =
+      gguf?.runtime === 'ollama' || /^ollama\//i.test(model);
     const wantsLlama =
-      Boolean(gguf?.path?.toLowerCase().endsWith('.gguf')) ||
-      gguf?.runtime === 'llamacpp';
-    const wantsVllm = gguf?.runtime === 'vllm' || (Boolean(gguf) && !wantsLlama);
-    if (wantsLlama || wantsVllm) {
+      !wantsMlx &&
+      !wantsOllama &&
+      (Boolean(gguf?.path?.toLowerCase().endsWith('.gguf')) ||
+        gguf?.runtime === 'llamacpp');
+    const wantsVllm =
+      !wantsMlx &&
+      !wantsOllama &&
+      (gguf?.runtime === 'vllm' || (Boolean(gguf) && !wantsLlama));
+    if (wantsLlama || wantsVllm || wantsMlx || wantsOllama) {
       if (wantsLlama && !llamaServerBin()) {
         throw ExceptionFactory.engineUnconfigured(
           `llama-server is not on PATH; cannot serve ${model}. Install llama.cpp or use model=echo`,
@@ -299,10 +310,33 @@ export class ChatService {
           `vllm is not on PATH; cannot serve ${model}. Install vLLM or use model=echo`,
         );
       }
-      if (stream && res) {
-        return this.executeLlamaStream(dto, ctx, res, model);
+      if (wantsMlx && !mlxAvailable()) {
+        throw ExceptionFactory.engineUnconfigured(
+          `mlx_lm.server is not on PATH; cannot serve ${model}. Install mlx-lm or use model=echo`,
+        );
       }
-      const completion = await engineManager.chatJson(model, dto.messages || []);
+      if (wantsOllama && !ollamaAvailable()) {
+        throw ExceptionFactory.engineUnconfigured(
+          `Ollama is not configured; cannot serve ${model}. Install Ollama or use model=echo`,
+        );
+      }
+      const proxyExtra = {
+        temperature: dto.temperature,
+        top_p: dto.top_p,
+        max_tokens: dto.max_tokens,
+        stop: dto.stop,
+        tools: features.tools ? dto.tools : undefined,
+        tool_choice: features.tools ? dto.tool_choice : undefined,
+        response_format: dto.response_format,
+      };
+      if (stream && res) {
+        return this.executeLlamaStream(dto, ctx, res, model, proxyExtra);
+      }
+      const completion = await engineManager.chatJson(
+        model,
+        dto.messages || [],
+        proxyExtra,
+      );
       return this.executeLocalCompletion(dto, ctx, res, model, stream, completion);
     }
     // OTP sessions use synthetic ids — ChatRequest.apiKeyId requires a real key row
@@ -691,7 +725,17 @@ export class ChatService {
     ctx: ChatContext,
     res: Response,
     model: string,
+    proxyExtra?: {
+      temperature?: number;
+      top_p?: number;
+      max_tokens?: number;
+      stop?: string | string[];
+      tools?: unknown[];
+      tool_choice?: unknown;
+      response_format?: unknown;
+    },
   ): Promise<void> {
+    const started = Date.now();
     const { toPersistentApiKeyId } = await import('../utils/api-key-id');
     const ownerApiKeyId = await toPersistentApiKeyId(ctx.apiKey.id);
     const chatRequestDbId = createId();
@@ -714,7 +758,11 @@ export class ChatService {
         policyMode: 'safe',
       },
     });
-    const upstream = await engineManager.chatStream(model, dto.messages || []);
+    const upstream = await engineManager.chatStream(
+      model,
+      dto.messages || [],
+      proxyExtra,
+    );
     if (!res.headersSent) initSse(res);
     const reader = upstream.body?.getReader();
     if (!reader) {
@@ -735,7 +783,7 @@ export class ChatService {
       where: { id: chatRequestDbId },
       data: {
         status: CHAT_STATUS.SUCCESS,
-        durationMs: 0,
+        durationMs: Math.max(1, Date.now() - started),
         responseCiphertext: toBytes(responseEnc.ciphertext),
         responseIv: toBytes(responseEnc.iv),
         responseTag: toBytes(responseEnc.tag),

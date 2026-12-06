@@ -2,14 +2,17 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { omniHome } from '../../config/omni-home';
 
-export type ModelModality = 'text' | 'image' | 'video' | 'tts' | 'stt';
+export type ModelModality = 'text' | 'image' | 'video' | 'tts' | 'stt' | 'embedding';
 export type ModelRuntime =
   | 'llamacpp'
   | 'vllm'
+  | 'mlx'
+  | 'ollama'
   | 'echo'
   | 'diffusion'
   | 'whisper'
-  | 'tts';
+  | 'tts'
+  | 'embedding';
 
 export type RegistryEntry = {
   id: string;

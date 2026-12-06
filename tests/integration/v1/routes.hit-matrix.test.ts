@@ -294,6 +294,14 @@ const HITS: Hit[] = [
     body: { model: 'tts', input: 'hello', voice: 'alloy' },
     ok: [200, 501, 503],
   },
+  {
+    name: 'embeddings echo',
+    method: 'POST',
+    path: '/v1/embeddings',
+    key: 'client',
+    body: { model: 'echo', input: 'hello world', dimensions: 32 },
+    ok: [200],
+  },
 ];
 
 describe('v1 + health hit matrix', () => {

@@ -58,25 +58,68 @@ export function pageToHash(page: PageId): string {
   return page;
 }
 
-export const NAV_ITEMS: { id: PageId; labelKey: string }[] = [
-  { id: 'dashboard', labelKey: 'nav.dashboard' },
-  { id: 'chat', labelKey: 'nav.chat' },
-  { id: 'chats', labelKey: 'nav.chats' },
-  { id: 'keys', labelKey: 'nav.keys' },
-  { id: 'documents', labelKey: 'nav.documents' },
-  { id: 'media', labelKey: 'nav.media' },
-  { id: 'catalog', labelKey: 'nav.catalog' },
-  { id: 'runtimes', labelKey: 'nav.runtimes' },
-  { id: 'audit', labelKey: 'nav.audit' },
-  { id: 'settings', labelKey: 'nav.settings' },
-  { id: 'apiFeatures', labelKey: 'nav.apiFeatures' },
-  { id: 'usage', labelKey: 'nav.usage' },
-  { id: 'ddos', labelKey: 'nav.ddos' },
-  { id: 'queue', labelKey: 'nav.queue' },
-  { id: 'pm2', labelKey: 'nav.pm2' },
-  { id: 'system', labelKey: 'nav.system' },
+export type NavGroupId = 'workspace' | 'compute' | 'governance' | 'system';
+
+export const NAV_GROUPS: {
+  id: NavGroupId;
+  labelKey: string;
+  fallback: string;
+  items: { id: PageId; labelKey: string }[];
+}[] = [
+  {
+    id: 'workspace',
+    labelKey: 'shell.groupWorkspace',
+    fallback: 'Workspace',
+    items: [
+      { id: 'dashboard', labelKey: 'nav.dashboard' },
+      { id: 'chat', labelKey: 'nav.chat' },
+      { id: 'media', labelKey: 'nav.media' },
+    ],
+  },
+  {
+    id: 'compute',
+    labelKey: 'shell.groupCompute',
+    fallback: 'Models & Compute',
+    items: [
+      { id: 'catalog', labelKey: 'nav.catalog' },
+      { id: 'runtimes', labelKey: 'nav.runtimes' },
+      { id: 'queue', labelKey: 'nav.queue' },
+    ],
+  },
+  {
+    id: 'governance',
+    labelKey: 'shell.groupGovernance',
+    fallback: 'Access & Governance',
+    items: [
+      { id: 'keys', labelKey: 'nav.keys' },
+      { id: 'usage', labelKey: 'nav.usage' },
+      { id: 'chats', labelKey: 'nav.chats' },
+      { id: 'documents', labelKey: 'nav.documents' },
+      { id: 'settings', labelKey: 'nav.settings' },
+      { id: 'apiFeatures', labelKey: 'nav.apiFeatures' },
+      { id: 'ddos', labelKey: 'nav.ddos' },
+    ],
+  },
+  {
+    id: 'system',
+    labelKey: 'shell.groupSystem',
+    fallback: 'System & Ops',
+    items: [
+      { id: 'system', labelKey: 'nav.system' },
+      { id: 'pm2', labelKey: 'nav.pm2' },
+      { id: 'audit', labelKey: 'nav.audit' },
+    ],
+  },
+];
+
+export const FOOTER_NAV_ITEMS: { id: PageId; labelKey: string }[] = [
   { id: 'support', labelKey: 'nav.support' },
   { id: 'business', labelKey: 'nav.business' },
+];
+
+export const NAV_ITEMS: { id: PageId; labelKey: string }[] = [
+  ...NAV_GROUPS.flatMap((g) => g.items),
+  ...FOOTER_NAV_ITEMS,
 ];
 
 /** Pages with no Admin API — skip pagePrimaryGetPath / route matrix. */

@@ -15,6 +15,8 @@ import { systemHealthService } from '../../services/system-health.service';
 import { engineSlotService } from '../../services/engine-slot.service';
 import { encryptionService } from '../../services/encryption.service';
 import { llamaServerBin } from '../../services/runtimes/llama-server';
+import { mlxAvailable } from '../../services/runtimes/mlx';
+import { hardwareService } from '../../services/hardware.service';
 import { requestIp } from '../../utils/client-ip';
 
 /** Admin handlers: core */
@@ -120,7 +122,8 @@ export const adminCoreHandlers = {
     } catch {
       dbOk = false;
     }
-    const textEngineUp = Boolean(llamaServerBin());
+    const textEngineUp = Boolean(llamaServerBin() || mlxAvailable());
+    const hardware = hardwareService.getProfile();
     let version = null as Awaited<
       ReturnType<typeof updateService.getVersionInfo>
     > | null;
@@ -148,6 +151,7 @@ export const adminCoreHandlers = {
         },
         version,
         software,
+        hardware,
         updating: updateService.isUpdating(),
         env: {
           nodeEnv: env.NODE_ENV,

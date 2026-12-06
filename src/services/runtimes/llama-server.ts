@@ -2,6 +2,22 @@ import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import fs from 'node:fs';
 import type { OpenAiChatCompletion } from '../../interfaces/open-ai-chat-completion.interface';
 
+export type LlamaSpawnOpts = {
+  ctxSize?: number;
+  flashAttn?: boolean;
+  embeddings?: boolean;
+};
+
+export type LlamaProxyExtra = {
+  temperature?: number;
+  top_p?: number;
+  max_tokens?: number;
+  stop?: string | string[];
+  tools?: unknown[];
+  tool_choice?: unknown;
+  response_format?: unknown;
+};
+
 export function llamaServerBin(): string | null {
   const override = process.env.OMNI_LLAMA_SERVER?.trim();
   if (override && fs.existsSync(override)) return override;
@@ -18,8 +34,12 @@ export function llamaGpuLayers(): number {
   return Number.isFinite(n) ? Math.trunc(n) : -1;
 }
 
-export function llamaServerArgs(modelPath: string, port: number): string[] {
-  return [
+export function llamaServerArgs(
+  modelPath: string,
+  port: number,
+  opts?: LlamaSpawnOpts,
+): string[] {
+  const args = [
     '-m',
     modelPath,
     '--host',
@@ -29,6 +49,19 @@ export function llamaServerArgs(modelPath: string, port: number): string[] {
     '--n-gpu-layers',
     String(llamaGpuLayers()),
   ];
+  const ctxEnv = Number(process.env.OMNI_LLAMA_CTX_SIZE);
+  const ctx = opts?.ctxSize || (Number.isFinite(ctxEnv) && ctxEnv > 0 ? Math.trunc(ctxEnv) : 0);
+  if (ctx > 0) {
+    args.push('--ctx-size', String(ctx));
+  }
+  const flashEnv = process.env.OMNI_LLAMA_FLASH_ATTN?.trim();
+  if (opts?.flashAttn || flashEnv === '1' || flashEnv === 'true') {
+    args.push('--flash-attn');
+  }
+  if (opts?.embeddings || process.env.OMNI_LLAMA_EMBEDDINGS?.trim() === '1') {
+    args.push('--embeddings');
+  }
+  return args;
 }
 
 export function healthTimeoutMs(filePath: string): number {
@@ -65,13 +98,16 @@ export type SpawnedLlama = {
   port: number;
 };
 
-export async function spawnLlamaServer(modelPath: string): Promise<SpawnedLlama> {
+export async function spawnLlamaServer(
+  modelPath: string,
+  opts?: LlamaSpawnOpts,
+): Promise<SpawnedLlama> {
   const bin = llamaServerBin();
   if (!bin) {
     throw new Error('llama-server is not on PATH');
   }
   const port = pickPort();
-  const child: ChildProcess = spawn(bin, llamaServerArgs(modelPath, port), {
+  const child: ChildProcess = spawn(bin, llamaServerArgs(modelPath, port, opts), {
     stdio: 'ignore',
     detached: true,
   });
@@ -89,17 +125,32 @@ export async function spawnLlamaServer(modelPath: string): Promise<SpawnedLlama>
   }
 }
 
+function cleanExtra(extra?: LlamaProxyExtra): Record<string, unknown> {
+  if (!extra) return {};
+  const out: Record<string, unknown> = {};
+  if (extra.temperature !== undefined) out.temperature = extra.temperature;
+  if (extra.top_p !== undefined) out.top_p = extra.top_p;
+  if (extra.max_tokens !== undefined) out.max_tokens = extra.max_tokens;
+  if (extra.stop !== undefined) out.stop = extra.stop;
+  if (extra.tools !== undefined) out.tools = extra.tools;
+  if (extra.tool_choice !== undefined) out.tool_choice = extra.tool_choice;
+  if (extra.response_format !== undefined) out.response_format = extra.response_format;
+  return out;
+}
+
 export async function proxyLlamaJson(
   port: number,
   opts: {
     model: string;
     messages: Array<{ role?: string; content?: unknown }>;
+    extra?: LlamaProxyExtra;
   },
 ): Promise<OpenAiChatCompletion> {
   const res = await fetch(`http://127.0.0.1:${port}/v1/chat/completions`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
+      ...cleanExtra(opts.extra),
       model: opts.model,
       messages: opts.messages,
       stream: false,
@@ -120,12 +171,14 @@ export async function proxyLlamaStream(
   opts: {
     model: string;
     messages: Array<{ role?: string; content?: unknown }>;
+    extra?: LlamaProxyExtra;
   },
 ): Promise<Response> {
   const res = await fetch(`http://127.0.0.1:${port}/v1/chat/completions`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
+      ...cleanExtra(opts.extra),
       model: opts.model,
       messages: opts.messages,
       stream: true,
@@ -135,6 +188,32 @@ export async function proxyLlamaStream(
     throw new Error(`llama-server stream HTTP ${res.status}`);
   }
   return res;
+}
+
+export async function proxyLlamaEmbeddings(
+  port: number,
+  opts: {
+    model: string;
+    input: string | string[];
+    encoding_format?: 'float' | 'base64';
+    dimensions?: number;
+  },
+): Promise<Record<string, unknown>> {
+  const payload: Record<string, unknown> = {
+    model: opts.model,
+    input: opts.input,
+  };
+  if (opts.encoding_format) payload.encoding_format = opts.encoding_format;
+  if (opts.dimensions) payload.dimensions = opts.dimensions;
+  const res = await fetch(`http://127.0.0.1:${port}/v1/embeddings`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    throw new Error(`llama-server embeddings HTTP ${res.status}`);
+  }
+  return (await res.json()) as Record<string, unknown>;
 }
 
 /** @deprecated one-shot spawn used by older tests; prefer EngineManager */

@@ -17,7 +17,21 @@
   "logout": "تسجيل الخروج",
   "shell": {
     "menu": "فتح القائمة",
-    "closeMenu": "إغلاق القائمة"
+    "closeMenu": "إغلاق القائمة",
+    "groupWorkspace": "مساحة العمل",
+    "groupCompute": "النماذج والحوسبة",
+    "groupGovernance": "الوصول والحوكمة",
+    "groupSystem": "النظام والعمليات",
+    "quickJump": "انتقال سريع",
+    "themeLight": "المظهر الفاتح",
+    "themeDark": "المظهر الداكن",
+    "themeAuto": "مظهر النظام",
+    "themeLabel": "المظهر",
+    "cmdPlaceholder": "ابحث عن الصفحات أو النماذج أو الإجراءات...",
+    "cmdEmpty": "لا توجد أوامر مطابقة",
+    "cmdQuickActions": "إجراءات سريعة",
+    "cmdCopyEndpoint": "نسخ عنوان OpenAI الأساسي (/v1)",
+    "activeModelHint": "النموذج النشط · انقر لإدارة الدليل"
   },
   "nav": {
     "dashboard": "لوحة المعلومات",
@@ -294,7 +308,12 @@
     "showLess": "عرض أقل",
     "copy": "نسخ",
     "copied": "تم النسخ",
-    "copyFail": "فشل النسخ"
+    "copyFail": "فشل النسخ",
+    "viewCode": "عرض كود SDK / cURL",
+    "viewCodeShort": "كود",
+    "temperature": "درجة العشوائية",
+    "maxTokens": "الحد الأقصى للرموز",
+    "legacySessionOpts": "خيارات الجلسة والسياسة المتقدمة"
   },
   "status": {
     "success": "نجاح",
@@ -396,7 +415,18 @@
     "authOtp": "جلسة OTP",
     "encryption": "التشفير",
     "ready": "جاهز",
-    "notReady": "غير جاهز"
+    "notReady": "غير جاهز",
+    "launchpadTitle": "منصة البدء السريع · جاهز في 3 خطوات",
+    "launchpadSub": "تحقق من بيئة التشغيل، واسحب نموذجًا، واربط تطبيقاتك",
+    "stepInstall": "فحص البيئة",
+    "step1Title": "بيئة الاستدلال المحلية",
+    "step1Desc": "ثبّت llama.cpp أو Apple MLX بنقرة واحدة",
+    "step2Title": "سحب وتحميل نموذج البداية",
+    "step2Desc": "اختر نموذجًا يناسب ذاكرة جهازك",
+    "step3Title": "اختبر الاستوديو واربط SDK",
+    "step3Desc": "جرّب المحادثة أو انسخ إعدادات OpenAI / Cursor",
+    "traffic24h": "اتجاه حركة المرور وزمن الاستجابة (24 ساعة)",
+    "avgLatency": "متوسط التأخير"
   },
   "chats": {
     "title": "سجل الدردشة",
@@ -491,7 +521,11 @@
     "modelsCount": "{n} نماذج",
     "modelsExtra": "معرّفات نماذج إضافية",
     "modelsExtraHint": "معرّف نموذج واحد لكل سطر للمعرّفات غير المدرجة أعلاه.",
-    "modelsPlaceholder": "org/repo:Q4_K_M"
+    "modelsPlaceholder": "org/repo:Q4_K_M",
+    "quickConnectTitle": "الربط السريع ومقتطفات SDK",
+    "quickConnectBtn": "ربط سريع",
+    "connectShort": "SDK",
+    "copiedNewKey": "تم نسخ مفتاح API الجديد إلى الحافظة"
   },
   "docs": {
     "title": "المستندات",
@@ -705,7 +739,7 @@
   "catalog": {
     "title": "الفهرس",
     "intro": "ابحث عن النماذج واسحبها من Hugging Face، ثم حمِّل GGUF محليًا في llama-server.",
-    "tabPacks": "الحزم المنتقاة",
+    "tabPacks": "حزم مختارة",
     "tabLocal": "النماذج المحلية",
     "tabHub": "Hugging Face",
     "kpiLoaded": "محمّل",
@@ -782,8 +816,12 @@
       "image": "صورة",
       "video": "فيديو",
       "tts": "الكلام",
-      "stt": "تفريغ"
-    }
+      "stt": "تفريغ",
+      "embedding": "التضمينات"
+    },
+    "fitOk": "مناسب",
+    "fitTight": "ضيق",
+    "fitExceeds": "يتجاوز السعة"
   },
   "runtimes": {
     "title": "بيئات التشغيل",
@@ -1355,7 +1393,10 @@
     "ipLabel": "IP",
     "uaLabel": "UA",
     "httpStatus": "HTTP",
-    "appVersion": "v{v}"
+    "appVersion": "v{v}",
+    "copy": "نسخ",
+    "copied": "تم النسخ إلى الحافظة",
+    "saved": "تم الحفظ بنجاح"
   },
   "errors": {
     "unauthorized": "بيانات اعتماد غير صالحة أو مفقودة. يُرجى تسجيل الدخول مرة أخرى.",

@@ -52,13 +52,23 @@ export function planFit(
   };
 }
 
-const DEFAULT_BUDGET = 24_000;
+import { hardwareService } from './hardware.service';
+
+function resolveDefaultBudgetMb(): number {
+  const envVal = Number(process.env.OMNI_VRAM_MB);
+  if (Number.isFinite(envVal) && envVal > 0) return Math.round(envVal);
+  try {
+    return hardwareService.getProfile().recommendedBudgetMb || 24_000;
+  } catch {
+    return 24_000;
+  }
+}
 
 export class VramScheduler {
   private loaded: LoadedModel[] = [];
   budgetMb: number;
 
-  constructor(budgetMb = Number(process.env.OMNI_VRAM_MB) || DEFAULT_BUDGET) {
+  constructor(budgetMb = resolveDefaultBudgetMb()) {
     this.budgetMb = budgetMb;
   }
 

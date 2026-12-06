@@ -1,6 +1,28 @@
 import { t, tf, hasT, getLocale, setLocale, langSwitchHtml, bindLangSwitch } from './i18n.js';
 import { APP_VERSION } from '../lib/app-version.ts';
 import { CHAT_ALLOWED_EXTENSIONS, CHAT_FILE_ACCEPT } from './allowed-extensions.js';
+import { FOOTER_NAV_ITEMS, NAV_GROUPS } from '../config/constants.ts';
+import { ICONS, navIcon } from '../ui/icons.ts';
+import { themeSwitchHtml, bindThemeSwitch } from '../ui/theme.ts';
+import { showToast } from '../ui/toast.ts';
+import {
+  initCommandPalette,
+  openCommandPalette,
+  buildStandardCmdkActions,
+} from '../ui/cmdk.ts';
+import {
+  renderDonutRingSvg,
+  renderHourlyAreaChartSvg,
+} from '../ui/charts.ts';
+import {
+  buildDeveloperSnippets,
+  resolveGatewayBaseUrl,
+} from '../ui/code-snippets.ts';
+
+function tr(key, fallback) {
+  const v = t(key);
+  return v === key ? fallback : v;
+}
 
 const API = '/admin/api';
 /** Admin SPA session token (OTP login) — never store long-lived API keys here */
@@ -232,6 +254,16 @@ const state = {
   runtimesMod: '',
   runtimesReport: null,
   runtimesInstall: null,
+  telemetry: {
+    loadedCount: 0,
+    activeModel: '',
+    usedMb: 0,
+    budgetMb: 0,
+    chip: '',
+    queueLive: true,
+    queueDepth: 0,
+  },
+  launchpadDismissed: false,
   models: [],
   catalogLocal: [],
   keys: [],
@@ -1047,12 +1079,95 @@ function openNav() {
   document.body.classList.add('nav-open');
 }
 
+let shellRenderedLocale = '';
+
+function pageGroupTitle(page = state.page) {
+  for (const g of NAV_GROUPS) {
+    if (g.items.some((i) => i.id === page)) {
+      return tr(g.labelKey, g.fallback);
+    }
+  }
+  return t('brand');
+}
+
+function telemetryStripHtml() {
+  const tel = state.telemetry || {};
+  const modelLabel = tel.activeModel
+    ? tel.activeModel.split('/').pop()
+    : tel.loadedCount > 0
+      ? `${tel.loadedCount} loaded`
+      : 'echo';
+  const vramPct = tel.budgetMb
+    ? Math.min(100, Math.round(((tel.usedMb || 0) / tel.budgetMb) * 100))
+    : 0;
+  const vramGb = tel.budgetMb
+    ? `${((tel.usedMb || 0) / 1024).toFixed(1)}/${(tel.budgetMb / 1024).toFixed(0)} GB`
+    : 'VRAM';
+  return `
+    <div class="telemetry-strip" id="global-telemetry">
+      <button type="button" class="telemetry-pill" data-nav="catalog" title="${escapeHtml(tr('shell.activeModelHint', 'Active model · Click to manage Models & Hub'))}">
+        <span class="pulse-dot ${tel.loadedCount > 0 ? 'is-live' : ''}"></span>
+        <span class="mono">${escapeHtml(modelLabel)}</span>
+      </button>
+      <button type="button" class="telemetry-pill telemetry-pill--hw" data-nav="runtimes" title="${escapeHtml(tel.chip || tr('nav.runtimes', 'Runtimes'))}">
+        <span class="mono ysk-pill-metric">${escapeHtml(vramGb)}</span>
+        <span class="telemetry-mini-bar"><span style="width:${vramPct}%"></span></span>
+      </button>
+      <button type="button" class="telemetry-pill" data-nav="queue" title="${escapeHtml(tr('nav.queue', 'Queue'))}">
+        <span class="pulse-dot ${tel.queueLive !== false ? 'is-live' : 'is-warn'}"></span>
+        <span class="ysk-pill-metric">${escapeHtml(tr('nav.queue', 'Queue'))}${tel.queueDepth > 0 ? ` · ${tel.queueDepth}` : ''}</span>
+      </button>
+    </div>`;
+}
+
+function syncGlobalTelemetryDom() {
+  const host = document.getElementById('global-telemetry-host');
+  if (!host) return;
+  host.innerHTML = telemetryStripHtml();
+  host.querySelectorAll('[data-nav]').forEach((b) => {
+    b.onclick = () => {
+      closeNav();
+      setPage(b.dataset.nav);
+    };
+  });
+}
+
 function shell(content) {
+  const groupsHtml = NAV_GROUPS.map((g) => {
+    const gLabel = tr(g.labelKey, g.fallback);
+    const items = g.items
+      .map((item) => {
+        const lbl =
+          item.id === 'runtimes' && t(item.labelKey) === item.labelKey
+            ? 'Runtimes'
+            : tr(item.labelKey, item.id);
+        return nav(item.id, lbl);
+      })
+      .join('');
+    return `
+      <div class="nav-group">
+        <div class="nav-group-label">${escapeHtml(gLabel)}</div>
+        ${items}
+      </div>`;
+  }).join('');
+
+  const footLinksHtml = FOOTER_NAV_ITEMS.map((item) =>
+    nav(item.id, tr(item.labelKey, item.id)),
+  ).join('');
+
+  const themeHtml = themeSwitchHtml({
+    light: tr('shell.themeLight', 'Light'),
+    dark: tr('shell.themeDark', 'Dark'),
+    system: tr('shell.themeAuto', 'Auto'),
+    aria: tr('shell.themeLabel', 'Theme'),
+  });
+
   return `
   <div class="app-shell">
     <header class="mobile-bar">
-      <button type="button" class="icon-btn" id="nav-open" aria-label="${escapeHtml(t('shell.menu'))}">☰</button>
-      <div class="mobile-title">${escapeHtml(pageTitle())}</div>
+      <button type="button" class="icon-btn" id="nav-open" aria-label="${escapeHtml(t('shell.menu'))}">${ICONS.menu}</button>
+      <div class="mobile-title" id="shell-mobile-title">${escapeHtml(pageTitle())}</div>
+      ${themeHtml}
       ${langSwitchHtml()}
       <button type="button" class="btn ghost sm" id="btn-logout-mobile">${escapeHtml(t('logout'))}</button>
     </header>
@@ -1066,34 +1181,40 @@ function shell(content) {
             <small>${escapeHtml(t('brandSub'))}</small>
           </div>
         </div>
-        ${langSwitchHtml()}
-        ${nav('dashboard', t('nav.dashboard'))}
-        ${nav('chat', t('nav.chat'))}
-        ${nav('chats', t('nav.chats'))}
-        ${nav('keys', t('nav.keys'))}
-        ${nav('documents', t('nav.documents'))}
-        ${nav('media', t('nav.media'))}
-        ${nav('catalog', t('nav.catalog'))}
-        ${nav('runtimes', t('nav.runtimes') === 'nav.runtimes' ? 'Runtimes' : t('nav.runtimes'))}
-        ${nav('audit', t('nav.audit'))}
-        ${nav('settings', t('nav.settings'))}
-        ${nav('apiFeatures', t('nav.apiFeatures'))}
-        ${nav('usage', t('nav.usage'))}
-        ${nav('ddos', t('nav.ddos'))}
-        ${nav('queue', t('nav.queue'))}
-        ${nav('pm2', t('nav.pm2'))}
-        ${nav('system', t('nav.system'))}
-        ${nav('support', t('nav.support'))}
-        ${nav('business', t('nav.business'))}
+        <nav class="nav-scroll" id="sidebar-nav-scroll" aria-label="Primary">
+          ${groupsHtml}
+        </nav>
         <div class="sidebar-foot">
-          <div class="sidebar-version" title="YSK Omni">${escapeHtml(tf('common.appVersion', { v: APP_VERSION }))}</div>
+          <div class="sidebar-foot-links">${footLinksHtml}</div>
+          <div class="sidebar-foot-meta">
+            <div class="sidebar-version" title="YSK Omni">${escapeHtml(tf('common.appVersion', { v: APP_VERSION }))}</div>
+          </div>
           <button class="btn secondary sm logout-btn" id="btn-logout">${escapeHtml(t('logout'))}</button>
         </div>
       </aside>
-      <main class="main">
-        <div id="flash-error" class="error-box" ${state.error ? '' : 'hidden'}>${escapeHtml(state.error)}</div>
-        ${content}
-      </main>
+      <div class="main-col">
+        <header class="global-header">
+          <div class="global-header-left">
+            <span class="gh-crumb-group" id="gh-crumb-group">${escapeHtml(pageGroupTitle())}</span>
+            <span class="gh-crumb-sep" aria-hidden="true">/</span>
+            <span class="gh-crumb-page" id="gh-crumb-page">${escapeHtml(pageTitle())}</span>
+          </div>
+          <div class="global-header-right">
+            <div id="global-telemetry-host">${telemetryStripHtml()}</div>
+            <button type="button" class="cmdk-trigger" id="btn-cmdk" title="⌘K / Ctrl+K">
+              ${ICONS.search}
+              <span>${escapeHtml(tr('shell.quickJump', 'Quick Jump'))}</span>
+              <kbd class="ysk-kbd">⌘K</kbd>
+            </button>
+            ${themeHtml}
+            ${langSwitchHtml()}
+          </div>
+        </header>
+        <main class="main" id="main-view">
+          <div id="flash-error" class="error-box" ${state.error ? '' : 'hidden'}>${escapeHtml(state.error)}</div>
+          <div id="page-slot">${content}</div>
+        </main>
+      </div>
     </div>
     ${poweredByFooter()}
   </div>
@@ -1102,12 +1223,12 @@ function shell(content) {
 }
 
 function nav(id, label) {
-  return `<button type="button" class="nav-btn ${state.page === id ? 'active' : ''}" data-nav="${id}">${escapeHtml(label)}</button>`;
+  return `<button type="button" class="nav-btn ${state.page === id ? 'active' : ''}" data-nav="${id}">${navIcon(id)}<span class="nav-btn-label">${escapeHtml(label)}</span></button>`;
 }
 
-function bindShell() {
-  closeNav();
-  document.querySelectorAll('[data-nav]').forEach((b) => {
+function bindShellChrome() {
+  const sidebar = document.getElementById('sidebar');
+  sidebar?.querySelectorAll('[data-nav]').forEach((b) => {
     b.onclick = () => {
       closeNav();
       setPage(b.dataset.nav);
@@ -1118,17 +1239,97 @@ function bindShell() {
   document.getElementById('btn-logout-mobile')?.addEventListener('click', logoutHandler);
   document.getElementById('nav-open')?.addEventListener('click', openNav);
   document.getElementById('nav-backdrop')?.addEventListener('click', closeNav);
-  document.addEventListener(
-    'keydown',
-    (e) => {
-      if (e.key === 'Escape') closeNav();
-    },
-    { once: true },
-  );
+  document.getElementById('btn-cmdk')?.addEventListener('click', () => {
+    openCommandPalette();
+  });
+  bindThemeSwitch(document);
   bindLangSwitch(() => {
+    shellRenderedLocale = '';
     render().catch(onErr);
   });
-  enhanceResponsiveTables(document);
+  initCommandPalette({
+    placeholder: () => tr('shell.cmdPlaceholder', 'Search pages, models, or actions...'),
+    emptyText: () => tr('shell.cmdEmpty', 'No matching commands'),
+    footerHint: () => tr('shell.quickJump', 'Quick Jump'),
+    getItems: () =>
+      buildStandardCmdkActions({
+        pages: [
+          ...NAV_GROUPS.flatMap((g) =>
+            g.items.map((it) => ({
+              id: it.id,
+              group: tr(g.labelKey, g.fallback),
+              label: tr(it.labelKey, it.id),
+            })),
+          ),
+          ...FOOTER_NAV_ITEMS.map((it) => ({
+            id: it.id,
+            group: t('brand'),
+            label: tr(it.labelKey, it.id),
+          })),
+        ],
+        onNavigate: (id) => setPage(id),
+        t,
+        onCopyUrl: async () => {
+          const url = `${resolveGatewayBaseUrl()}/v1`;
+          await copyTextToClipboard(url);
+          showToast(`${tr('common.copied', 'Copied')}: ${url}`, 'success');
+        },
+      }),
+  });
+}
+
+function mountShell(content) {
+  const app = document.getElementById('app');
+  if (!app) return;
+  const existingShell = app.querySelector(':scope > .app-shell');
+  const slot = document.getElementById('page-slot');
+  const curLocale = getLocale();
+
+  if (!existingShell || !slot || shellRenderedLocale !== curLocale) {
+    app.innerHTML = shell(content);
+    shellRenderedLocale = curLocale;
+    bindShellChrome();
+    return;
+  }
+
+  // Persistent shell update — zero sidebar teardown or scroll jump!
+  document.querySelectorAll('#sidebar [data-nav]').forEach((b) => {
+    b.classList.toggle('active', b.dataset.nav === state.page);
+  });
+  const mobTitle = document.getElementById('shell-mobile-title');
+  if (mobTitle) mobTitle.textContent = pageTitle();
+  const gCrumb = document.getElementById('gh-crumb-group');
+  if (gCrumb) gCrumb.textContent = pageGroupTitle();
+  const pCrumb = document.getElementById('gh-crumb-page');
+  if (pCrumb) pCrumb.textContent = pageTitle();
+
+  const flash = document.getElementById('flash-error');
+  if (flash) {
+    flash.hidden = !state.error;
+    flash.textContent = state.error || '';
+  }
+
+  slot.innerHTML = content;
+  const mainEl = document.getElementById('main-view');
+  if (mainEl) {
+    mainEl.scrollTop = 0;
+    mainEl.classList.remove('is-entering');
+    void mainEl.offsetWidth;
+    mainEl.classList.add('is-entering');
+  }
+}
+
+function bindShell() {
+  closeNav();
+  const scope = document.getElementById('page-slot') || document;
+  scope.querySelectorAll('[data-nav]').forEach((b) => {
+    b.onclick = () => {
+      closeNav();
+      setPage(b.dataset.nav);
+    };
+  });
+  syncGlobalTelemetryDom();
+  enhanceResponsiveTables(scope);
 }
 
 /** Strip sort arrows / extra whitespace from a header cell. */
@@ -1249,7 +1450,7 @@ function dataTablePanelHtml({ headHtml, bodyHtml, colSpan, emptyText, pagerHtml:
     bodyHtml ||
     `<tr class="empty-row"><td colspan="${colSpan || 6}">
       <div class="data-empty">
-        <div class="data-empty-icon">∅</div>
+        <div class="data-empty-icon">${ICONS.inbox}</div>
         <strong>${escapeHtml(emptyText || t('common.empty'))}</strong>
       </div>
     </td></tr>`;
@@ -1417,7 +1618,15 @@ async function renderLogin() {
             <img src="/admin/assets/logo.svg" alt="YSK" width="48" height="48" />
             <h1 class="brand-title">${escapeHtml(t('loginTitle'))}</h1>
           </div>
-          ${langSwitchHtml()}
+          <div style="display:flex;align-items:center;gap:8px;justify-content:center;margin:14px 0 20px;flex-wrap:wrap">
+            ${themeSwitchHtml({
+              light: tr('shell.themeLight', 'Light'),
+              dark: tr('shell.themeDark', 'Dark'),
+              system: tr('shell.themeAuto', 'Auto'),
+              aria: tr('shell.themeLabel', 'Theme'),
+            })}
+            <div style="flex:1;min-width:160px">${langSwitchHtml()}</div>
+          </div>
           <div id="flash-error" class="error-box" ${state.error ? '' : 'hidden'}>${escapeHtml(state.error)}</div>
           <label for="login-key">${escapeHtml(t('loginOtpLabel'))}</label>
           <input id="login-key" type="text" inputmode="text" autocomplete="one-time-code" placeholder="ABCD-EFGH" autofocus spellcheck="false" />
@@ -1433,6 +1642,8 @@ async function renderLogin() {
       ${poweredByFooter()}
     </div>
   `;
+  shellRenderedLocale = '';
+  bindThemeSwitch(document);
   bindLangSwitch(() => {
     renderLogin().catch(onErr);
   });
@@ -1561,6 +1772,59 @@ function proxySourceShort(src) {
   return map[src] || src || '—';
 }
 
+function openCodeSnippetModal(opts = {}) {
+  const tabs = buildDeveloperSnippets(opts);
+  let activeId = tabs[0]?.id || 'curl';
+  const renderModalBody = () => {
+    const cur = tabs.find((x) => x.id === activeId) || tabs[0];
+    const pills = tabs
+      .map(
+        (tab) =>
+          `<button type="button" class="code-tab-btn ${tab.id === cur.id ? 'is-active' : ''}" data-snip-tab="${escapeHtml(tab.id)}">${escapeHtml(tab.label)}</button>`,
+      )
+      .join('');
+    return `
+      <div class="code-tabs-wrap" id="code-tabs-root">
+        <div class="code-tabs-bar">
+          <div class="code-tab-pills" role="tablist">${pills}</div>
+          <button type="button" class="btn secondary sm" id="btn-copy-snippet">${ICONS.copy} <span>${escapeHtml(tr('common.copy', 'Copy'))}</span></button>
+        </div>
+        <pre class="code-snippet-box" id="code-snippet-pre">${escapeHtml(cur?.code || '')}</pre>
+      </div>`;
+  };
+
+  openAppModal({
+    title: opts.title || tr('keys.quickConnectTitle', 'Quick Connect & SDK Snippets'),
+    subtitle:
+      opts.subtitle ||
+      `${resolveGatewayBaseUrl()}/v1 · ${escapeHtml(opts.model || 'echo')}`,
+    size: 'lg',
+    bodyHtml: renderModalBody(),
+    footerHtml: `<button type="button" class="btn sm" id="snip-modal-done">${escapeHtml(t('common.ok'))}</button>`,
+  });
+
+  const bindInside = () => {
+    document.querySelectorAll('[data-snip-tab]').forEach((btn) => {
+      btn.onclick = () => {
+        activeId = btn.getAttribute('data-snip-tab') || 'curl';
+        const modalBody = document.querySelector('#modal-back .modal-b');
+        if (modalBody) {
+          modalBody.innerHTML = renderModalBody();
+          bindInside();
+        }
+      };
+    });
+    document.getElementById('btn-copy-snippet')?.addEventListener('click', async () => {
+      const cur = tabs.find((x) => x.id === activeId) || tabs[0];
+      if (!cur) return;
+      const ok = await copyTextToClipboard(cur.code);
+      if (ok) showToast(tr('common.copied', 'Copied to clipboard'), 'success');
+    });
+  };
+  bindInside();
+  document.getElementById('snip-modal-done')?.addEventListener('click', () => closeAppModal());
+}
+
 async function renderDashboard() {
   const res = await api('/stats');
   const d = res.data || {};
@@ -1570,6 +1834,22 @@ async function renderDashboard() {
   const conc = d.concurrency || {};
   const q = d.queue || null;
   const safety = d.safety || null;
+  const compute = d.compute || {};
+  const hw = compute.hardware || {};
+  const loadedList = Array.isArray(compute.loaded) ? compute.loaded : [];
+  const vramUsed = compute.usedMb ?? 0;
+  const vramBudget = compute.budgetMb || hw.recommendedBudgetMb || 24000;
+  const vramPct = vramBudget ? Math.min(100, Math.round((vramUsed / vramBudget) * 100)) : 0;
+
+  state.telemetry = {
+    loadedCount: loadedList.length,
+    activeModel: loadedList[0]?.id || safety?.defaultModel || '',
+    usedMb: vramUsed,
+    budgetMb: vramBudget,
+    chip: hw.acceleratorLabel || hw.chip || '',
+    queueLive: !q || (q.enabled !== false && !q.paused && !q.drainMode),
+    queueDepth: q?.depth ?? 0,
+  };
   const models = d.models24h || [];
   const rate24 = tot.successRate24h ?? 0;
   const rateAll = tot.successRate ?? 0;
@@ -1685,7 +1965,68 @@ async function renderDashboard() {
       </div>`
     : `<div class="data-empty" style="padding:12px 0"><strong>${escapeHtml(t('dash.qUnavailable'))}</strong></div>`;
 
-  document.getElementById('app').innerHTML = shell(`
+  const avgLat = tot.avgLatencyMs24h ? `${tot.avgLatencyMs24h} ms` : '—';
+  const rateTone = rate24 >= 90 ? 'ok' : rate24 >= 70 ? 'warn' : 'danger';
+  const vramTone = vramPct > 85 ? 'warn' : 'primary';
+  const vramGbStr = `${(vramUsed / 1024).toFixed(1)}<span class="dash-kpi-den">/${(vramBudget / 1024).toFixed(0)} GB</span>`;
+
+  const showLaunchpad = !state.launchpadDismissed && loadedList.length === 0;
+  const hasRt = compute.hasLocalRuntime !== false;
+  const launchpadHtml = showLaunchpad
+    ? `
+    <div class="launchpad-banner" id="dash-launchpad">
+      <div class="launchpad-head">
+        <div class="launchpad-title">
+          ${ICONS.rocket}
+          <div>
+            <strong>${escapeHtml(tr('dash.launchpadTitle', 'Quick-Start Launchpad · Ready in 3 Steps'))}</strong>
+            <div class="muted" style="font-size:0.8rem">${escapeHtml(hw.acceleratorLabel || tr('dash.launchpadSub', 'Configure runtime, load a local model, and connect your apps'))}</div>
+          </div>
+        </div>
+        <button type="button" class="btn ghost sm" id="dash-launchpad-dismiss">${escapeHtml(t('common.cancel'))}</button>
+      </div>
+      <div class="launchpad-steps">
+        <div class="launchpad-step ${hasRt ? 'is-done' : ''}">
+          <div class="launchpad-step-top">
+            <span class="launchpad-step-num">STEP 1</span>
+            <span class="badge ${hasRt ? 'success' : 'warn'}">${escapeHtml(hasRt ? t('dash.ready') : tr('dash.stepInstall', 'Check Runtime'))}</span>
+          </div>
+          <strong>${escapeHtml(tr('dash.step1Title', 'Local Inference Runtime'))}</strong>
+          <span class="muted" style="font-size:0.78rem">${escapeHtml(hw.chip ? `${hw.chip} · ${(vramBudget / 1024).toFixed(0)} GB Budget` : tr('dash.step1Desc', 'Verify llama.cpp or Apple MLX'))}</span>
+          <div style="margin-top:auto;padding-top:6px"><button type="button" class="btn secondary sm" data-nav="runtimes">${escapeHtml(t('nav.runtimes'))}</button></div>
+        </div>
+        <div class="launchpad-step ${loadedList.length > 0 ? 'is-done' : ''}">
+          <div class="launchpad-step-top">
+            <span class="launchpad-step-num">STEP 2</span>
+            <span class="badge info">${escapeHtml(t('nav.catalog'))}</span>
+          </div>
+          <strong>${escapeHtml(tr('dash.step2Title', 'Pull & Load Starter Model'))}</strong>
+          <span class="muted" style="font-size:0.78rem">${escapeHtml(tr('dash.step2Desc', 'Pick a model with a green Hardware Fit badge'))}</span>
+          <div style="margin-top:auto;padding-top:6px"><button type="button" class="btn sm" data-nav="catalog">${escapeHtml(t('nav.catalog'))}</button></div>
+        </div>
+        <div class="launchpad-step ${(tot.totalKeys || 0) > 0 ? 'is-done' : ''}">
+          <div class="launchpad-step-top">
+            <span class="launchpad-step-num">STEP 3</span>
+            <span class="badge safe">${escapeHtml(t('nav.chat'))}</span>
+          </div>
+          <strong>${escapeHtml(tr('dash.step3Title', 'Test Studio & Connect SDK'))}</strong>
+          <span class="muted" style="font-size:0.78rem">${escapeHtml(tr('dash.step3Desc', 'Chat in AI Studio or copy OpenAI / Cursor config'))}</span>
+          <div style="margin-top:auto;padding-top:6px;display:flex;gap:6px;flex-wrap:wrap">
+            <button type="button" class="btn secondary sm" data-nav="chat">${escapeHtml(t('nav.chat'))}</button>
+            <button type="button" class="btn ghost sm" id="dash-quick-sdk">${ICONS.code} SDK</button>
+          </div>
+        </div>
+      </div>
+    </div>`
+    : '';
+
+  const chartHtml = renderHourlyAreaChartSvg(d.hourly24h || [], {
+    ok: t('status.success'),
+    err: t('status.error'),
+    empty: t('dash.empty'),
+  });
+
+  mountShell(`
     <div class="dash-hero">
       <div class="dash-hero-text">
         <h2>${escapeHtml(t('dash.title'))}</h2>
@@ -1693,11 +2034,14 @@ async function renderDashboard() {
       </div>
       <div class="dash-hero-meta">
         <span class="muted">${escapeHtml(t('dash.updated'))}: ${escapeHtml(genAt)}</span>
+        <button type="button" class="btn secondary sm" id="dash-connect-btn">${ICONS.code} ${escapeHtml(tr('keys.quickConnectBtn', 'Quick Connect'))}</button>
         <button type="button" class="btn secondary sm" id="dash-refresh">${escapeHtml(t('dash.refresh'))}</button>
       </div>
     </div>
 
-    <div class="dash-kpi-grid">
+    ${launchpadHtml}
+
+    <div class="dash-golden-grid dash-kpi-grid">
       ${dashKpiCard({
         label: t('dash.kpi24h'),
         value: tot.chats24h ?? 0,
@@ -1708,20 +2052,22 @@ async function renderDashboard() {
         tone: 'primary',
         href: 'chats',
       })}
-      ${dashKpiCard({
-        label: t('dash.kpiSuccessRate'),
-        value: `${rate24}%`,
-        sub: tf('dash.kpiSuccessRateSub', { all: rateAll }),
-        tone: rate24 >= 90 ? 'ok' : rate24 >= 70 ? 'warn' : 'danger',
-        href: 'usage',
-      })}
-      ${dashKpiCard({
-        label: t('dash.kpiErrors'),
-        value: tot.error24h ?? 0,
-        sub: tf('dash.kpiErrorsSub', { all: tot.errors ?? 0 }),
-        tone: (tot.error24h || 0) > 0 ? 'warn' : 'ok',
-        href: 'chats',
-      })}
+      <button type="button" class="card dash-kpi dash-kpi--${rateTone} dash-kpi-with-ring" data-nav="usage">
+        <div class="dash-kpi-body">
+          <div class="label">${escapeHtml(t('dash.kpiSuccessRate'))}</div>
+          <div class="value">${rate24}%</div>
+          <div class="dash-kpi-sub muted">${escapeHtml(tf('dash.kpiSuccessRateSub', { all: rateAll }))} · ${escapeHtml(avgLat)}</div>
+        </div>
+        ${renderDonutRingSvg(rate24, rateTone, 46)}
+      </button>
+      <button type="button" class="card dash-kpi dash-kpi-with-ring" data-nav="catalog">
+        <div class="dash-kpi-body">
+          <div class="label">${escapeHtml(tr('catalog.kpiVram', 'VRAM / Memory'))}</div>
+          <div class="value">${vramGbStr}</div>
+          <div class="dash-kpi-sub muted">${escapeHtml(loadedList.length ? `${loadedList.length} ${tr('catalog.loaded', 'loaded')}` : hw.chip || tr('catalog.kpiLoadedNone', 'Idle'))}</div>
+        </div>
+        ${renderDonutRingSvg(vramPct, vramTone, 46)}
+      </button>
       ${dashKpiCard({
         label: t('dash.kpiQueue'),
         value: queueKpiValue,
@@ -1729,52 +2075,48 @@ async function renderDashboard() {
         tone: queueTone,
         href: 'queue',
       })}
-      ${dashKpiCard({
-        label: t('dash.kpiSafe'),
-        value: safeKpiValue,
-        sub: safeKpiSub,
-        tone: safety ? (safeOn ? 'ok' : 'warn') : '',
-        href: 'settings',
-      })}
-      ${dashKpiCard({
-        label: t('dash.kpiKeys'),
-        value: `${tot.activeKeys ?? 0}<span class="dash-kpi-den">/${tot.totalKeys ?? 0}</span>`,
-        sub: t('dash.kpiKeysSub'),
-        href: 'keys',
-      })}
-      ${dashKpiCard({
-        label: t('dash.kpiDocs'),
-        value: tot.documents ?? 0,
-        sub: t('dash.kpiDocsSub'),
-        href: 'documents',
-      })}
-      ${dashKpiCard({
-        label: t('dash.kpiMedia') || 'Media',
-        value: tot.mediaAssets ?? 0,
-        sub: tf('dash.kpiMediaSub', { n: tot.mediaAssets24h ?? 0 }),
-        href: 'media',
-      })}
-      ${dashKpiCard({
-        label: t('dash.kpiConv'),
-        value: tot.conversations ?? 0,
-        sub: tf('dash.kpiConvSub', { n: tot.conversations24h ?? 0 }),
-        href: 'chat',
-      })}
-      ${dashKpiCard({
-        label: t('dash.kpiSessions'),
-        value: tot.adminSessions ?? rt.adminSessions ?? 0,
-        sub: t('dash.kpiSessionsSub'),
-      })}
-      ${dashKpiCard({
-        label: t('dash.kpiConcurrent'),
-        value: `${conc.active ?? 0}<span class="dash-kpi-den">/${conc.max ?? 0}</span>`,
-        sub: t('dash.kpiConcurrentSub'),
-        tone: (conc.active || 0) >= (conc.max || 1) ? 'warn' : '',
-      })}
+    </div>
+
+    <div class="dash-secondary-strip">
+      <button type="button" class="dash-mini-stat" data-nav="keys">
+        <span class="label">${escapeHtml(t('dash.kpiKeys'))}</span>
+        <span class="val">${tot.activeKeys ?? 0}/${tot.totalKeys ?? 0}</span>
+      </button>
+      <button type="button" class="dash-mini-stat" data-nav="settings">
+        <span class="label">${escapeHtml(t('dash.kpiSafe'))}</span>
+        <span class="val">${escapeHtml(safeKpiValue)}</span>
+      </button>
+      <button type="button" class="dash-mini-stat" data-nav="chat">
+        <span class="label">${escapeHtml(t('dash.kpiConv'))}</span>
+        <span class="val">${tot.conversations ?? 0}</span>
+      </button>
+      <button type="button" class="dash-mini-stat" data-nav="media">
+        <span class="label">${escapeHtml(t('dash.kpiMedia') || 'Media')}</span>
+        <span class="val">${tot.mediaAssets ?? 0}</span>
+      </button>
+      <button type="button" class="dash-mini-stat" data-nav="documents">
+        <span class="label">${escapeHtml(t('dash.kpiDocs'))}</span>
+        <span class="val">${tot.documents ?? 0}</span>
+      </button>
+      <div class="dash-mini-stat">
+        <span class="label">${escapeHtml(t('dash.kpiConcurrent'))}</span>
+        <span class="val">${conc.active ?? 0}/${conc.max ?? 0}</span>
+      </div>
     </div>
 
     <div class="dash-layout">
       <div class="dash-main">
+        <div class="panel dash-panel">
+          <div class="panel-h">
+            <div class="panel-h-text">
+              <strong>${escapeHtml(tr('dash.traffic24h', '24h Traffic & Latency Trend'))}</strong>
+              <span class="muted">${escapeHtml(tr('dash.avgLatency', 'Avg Latency'))}: ${escapeHtml(avgLat)}</span>
+            </div>
+            <button type="button" class="btn secondary sm" data-nav="usage">${escapeHtml(t('nav.usage'))}</button>
+          </div>
+          ${chartHtml}
+        </div>
+
         <div class="panel dash-panel">
           <div class="panel-h">
             <strong>${escapeHtml(t('dash.recent'))}</strong>
@@ -1909,6 +2251,16 @@ async function renderDashboard() {
   document.getElementById('dash-refresh')?.addEventListener('click', () =>
     renderDashboard().catch(onErr),
   );
+  document.getElementById('dash-launchpad-dismiss')?.addEventListener('click', () => {
+    state.launchpadDismissed = true;
+    document.getElementById('dash-launchpad')?.remove();
+  });
+  const openDashSdk = () =>
+    openCodeSnippetModal({
+      model: loadedList[0]?.id || safety?.defaultModel || 'echo',
+    });
+  document.getElementById('dash-connect-btn')?.addEventListener('click', openDashSdk);
+  document.getElementById('dash-quick-sdk')?.addEventListener('click', openDashSdk);
   document.querySelectorAll('[data-nav]').forEach((b) => {
     b.onclick = () => {
       const page = b.dataset.nav;
@@ -2108,7 +2460,7 @@ async function renderChats() {
     }),
   });
 
-  document.getElementById('app').innerHTML = shell(`
+  mountShell(`
     <div class="topbar">
       <h2>${escapeHtml(t('chats.title'))}</h2>
     </div>
@@ -2332,6 +2684,7 @@ async function renderKeys() {
       <td>${k.isActive ? `<span class="badge success">${escapeHtml(t('common.active'))}</span>` : `<span class="badge error">${escapeHtml(t('common.revoked'))}</span>`}</td>
       <td>${fmtTime(k.createdAt)}</td>
       <td><div class="row-actions">
+        <button class="btn secondary sm" data-connect="${k.id}" title="${escapeHtml(tr('keys.quickConnectBtn', 'Connect'))}">${ICONS.code} ${escapeHtml(tr('keys.connectShort', 'SDK'))}</button>
         <button class="btn secondary sm" data-edit="${k.id}">${escapeHtml(t('keys.edit'))}</button>
         ${k.isActive ? `<button class="btn danger sm" data-revoke="${k.id}">${escapeHtml(t('keys.revoke'))}</button>` : ''}
       </div></td>
@@ -2395,7 +2748,7 @@ async function renderKeys() {
     }),
   });
 
-  document.getElementById('app').innerHTML = shell(`
+  mountShell(`
     <div class="topbar">
       <h2>${escapeHtml(t('keys.title'))}</h2>
       <div class="toolbar">
@@ -2431,6 +2784,15 @@ async function renderKeys() {
   };
   document.getElementById('btn-new-key').onclick = () =>
     showKeyForm().catch(onErr);
+  document.querySelectorAll('[data-connect]').forEach((b) => {
+    const key = data.find((x) => x.id === b.dataset.connect);
+    b.onclick = () =>
+      openCodeSnippetModal({
+        apiKey: `${key?.keyPrefix || 'omni_live_'}YOUR_SECRET`,
+        model: (key?.allowedModels && key.allowedModels[0]) || 'echo',
+        subtitle: `${key?.name || ''} (${key?.keyPrefix || ''}…)`,
+      });
+  });
   document.querySelectorAll('[data-edit]').forEach((b) => {
     const key = data.find((x) => x.id === b.dataset.edit);
     b.onclick = () => showKeyForm(key).catch(onErr);
@@ -2567,10 +2929,24 @@ async function showKeyForm(existing) {
         renderKeys().catch(onErr);
       } else {
         const res = await api('/keys', { method: 'POST', body: JSON.stringify(body) });
+        const rawSecret = res.data?.key || '';
         const box = document.getElementById('k-created');
         if (box) {
           box.hidden = false;
-          box.textContent = `${t('keys.keyOnce')}\n${res.data?.key || JSON.stringify(res.data)}`;
+          box.textContent = `${t('keys.keyOnce')}\n${rawSecret || JSON.stringify(res.data)}`;
+        }
+        if (rawSecret) {
+          await copyTextToClipboard(rawSecret);
+          showToast(tr('keys.copiedNewKey', 'API key copied to clipboard!'), 'success');
+        }
+        const cancelBtn = document.getElementById('k-cancel');
+        if (cancelBtn && rawSecret) {
+          cancelBtn.innerHTML = `${ICONS.code} ${escapeHtml(tr('keys.quickConnectBtn', 'Quick Connect'))}`;
+          cancelBtn.onclick = () =>
+            openCodeSnippetModal({
+              apiKey: rawSecret,
+              model: allowedModels[0] || 'echo',
+            });
         }
         const saveBtn = document.getElementById('k-save');
         if (saveBtn) {
@@ -2722,7 +3098,7 @@ async function renderDocuments() {
     }),
   });
 
-  document.getElementById('app').innerHTML = shell(`
+  mountShell(`
     <div class="topbar">
       <h2>${escapeHtml(t('docs.title'))}</h2>
     </div>
@@ -3018,7 +3394,7 @@ async function renderAudit() {
     }),
   });
 
-  document.getElementById('app').innerHTML = shell(`
+  mountShell(`
     <div class="topbar">
       <h2>${escapeHtml(t('audit.title'))}</h2>
     </div>
@@ -3268,7 +3644,7 @@ async function renderSettings() {
 
   const safeOn = Boolean(data.globalSafeMode);
 
-  document.getElementById('app').innerHTML = shell(`
+  mountShell(`
     <div id="settings-root" class="${safeOn ? '' : 'is-feature-off'}">
     <div class="topbar">
       <h2>${escapeHtml(t('settings.title'))}</h2>
@@ -3582,7 +3958,7 @@ async function renderApiFeatures() {
     })
     .join('');
 
-  document.getElementById('app').innerHTML = shell(`
+  mountShell(`
     <div class="topbar">
       <h2>${escapeHtml(t('apiFeatures.title'))}</h2>
       <div class="toolbar">
@@ -3977,7 +4353,7 @@ async function renderMedia() {
       </div>
     </div>`;
 
-  document.getElementById('app').innerHTML = shell(`
+  mountShell(`
     <div class="topbar">
       <h2>${escapeHtml(t('media.title'))}</h2>
     </div>
@@ -4978,7 +5354,7 @@ async function renderUsage() {
     pagerHtml: keyPager,
   });
 
-  document.getElementById('app').innerHTML = shell(`
+  mountShell(`
     <div class="topbar">
       <h2>${escapeHtml(t('usage.title'))}</h2>
       <button class="btn secondary sm" id="btn-usage-refresh">${escapeHtml(t('usage.refresh'))}</button>
@@ -5287,7 +5663,7 @@ async function renderSystem() {
       </div>
     </div>`;
 
-  document.getElementById('app').innerHTML = shell(`
+  mountShell(`
     <div class="topbar">
       <h2>${escapeHtml(t('system.title'))}</h2>
       <div class="toolbar">
@@ -6188,7 +6564,7 @@ async function renderDdos(opts = {}) {
       </div>
     </div>`;
 
-    document.getElementById('app').innerHTML = shell(`
+    mountShell(`
     <div id="ddos-root" class="${autoBanOn ? '' : 'is-feature-off'}">
     <div class="topbar">
       <h2>${escapeHtml(t('ddos.title'))}</h2>
@@ -6851,7 +7227,7 @@ async function renderPm2() {
       </div>
     </div>`;
 
-  document.getElementById('app').innerHTML = shell(`
+  mountShell(`
     <div class="topbar">
       <h2>${escapeHtml(t('pm2.title'))}</h2>
       <div class="toolbar">
@@ -8138,6 +8514,10 @@ function captureChatUi() {
   if (reasonEl) chatUi.reasoning = reasonEl.checked;
   const effortEl = document.getElementById('chat-effort');
   if (effortEl) chatUi.effort = effortEl.value || '';
+  const tempEl = document.getElementById('chat-temp');
+  if (tempEl) chatUi.temperature = tempEl.value !== '' ? Number(tempEl.value) : undefined;
+  const maxTokEl = document.getElementById('chat-max-tokens');
+  if (maxTokEl) chatUi.maxTokens = maxTokEl.value ? Number(maxTokEl.value) : undefined;
   const resumeEl = document.getElementById('chat-resume');
   if (resumeEl) chatUi.resumeId = resumeEl.value.trim();
   const forkEl = document.getElementById('chat-fork');
@@ -8271,8 +8651,22 @@ function renderChatBubbles() {
           </details>`
           : '';
         let bodyText = m.content || '';
+        let inlineThinkHtml = '';
+        if (role === 'assistant' && bodyText.includes('<think>')) {
+          const thinkMatch = bodyText.match(/<think>([\s\S]*?)(?:<\/think>|$)/i);
+          if (thinkMatch) {
+            const thoughtText = (thinkMatch[1] || '').trim();
+            bodyText = bodyText.replace(/<think>[\s\S]*?(?:<\/think>|$)/i, '').trim();
+            if (thoughtText) {
+              inlineThinkHtml = `<details class="chat-think-details" ${m.streaming && !bodyText ? 'open' : ''}>
+                <summary>${escapeHtml(t('chat.reasoning'))}${m.streaming && !bodyText ? ` · ${escapeHtml(t('chat.streaming'))}` : ''}</summary>
+                <div class="chat-think-body">${escapeHtml(thoughtText)}</div>
+              </details>`;
+            }
+          }
+        }
         if (!bodyText && m.streaming) {
-          bodyText = m.reasoning ? '' : '…';
+          bodyText = m.reasoning || inlineThinkHtml ? '' : '…';
         }
         const errCls = m.error ? ' error' : '';
         const streamCls = m.streaming ? ' is-streaming' : '';
@@ -8330,6 +8724,7 @@ function renderChatBubbles() {
         </div>
         ${docs}
         ${reasoning}
+        ${inlineThinkHtml}
         ${toolsHtml}
         ${mediaHtml}
         <div class="${contentCls}" data-content-idx="${idx}">${bodyHtml}${m.streaming ? '<span class="chat-cursor">▍</span>' : ''}</div>
@@ -9174,11 +9569,11 @@ async function renderChatPlayground() {
   // leaving chat page closes mobile drawer class
   setChatHistoryMobileOpen(false);
 
-  document.getElementById('app').innerHTML = shell(`
+  mountShell(`
     <div class="chat-page" id="chat-page">
       <div class="chat-drop-overlay" id="chat-drop-overlay" hidden aria-hidden="true">
         <div class="chat-drop-overlay-card">
-          <div class="chat-drop-overlay-icon" aria-hidden="true">📎</div>
+          <div class="chat-drop-overlay-icon" aria-hidden="true">${ICONS.paperclip}</div>
           <strong>${escapeHtml(t('chat.dropTitle'))}</strong>
           <span class="muted">${escapeHtml(t('chat.dropHint'))}</span>
         </div>
@@ -9186,6 +9581,7 @@ async function renderChatPlayground() {
       <div class="topbar">
         <h2>${escapeHtml(t('chat.title'))}</h2>
         <div class="toolbar">
+          <button type="button" class="btn secondary sm" id="chat-view-code" title="${escapeHtml(tr('chat.viewCode', 'View SDK / cURL Code'))}">${ICONS.code} ${escapeHtml(tr('chat.viewCodeShort', 'Code'))}</button>
           <button type="button" class="btn secondary sm" id="chat-history-toggle">${escapeHtml(t('chat.historyOpen'))}</button>
           <button type="button" class="btn secondary sm" id="chat-compress" title="${escapeHtml(t('chat.compress'))}">${escapeHtml(t('chat.compress'))}</button>
           <button type="button" class="btn secondary sm" id="chat-new">${escapeHtml(t('chat.new'))}</button>
@@ -9234,37 +9630,48 @@ async function renderChatPlayground() {
             <label class="chat-ctx-label chat-ctx-n-label">${escapeHtml(t('chat.ctxRecentN'))}
               <input type="number" id="chat-ctx-n" min="2" max="40" value="${chatContext.recentN}" />
             </label>
+            <label class="chat-ctx-label">${escapeHtml(tr('chat.temperature', 'Temperature'))}
+              <input type="number" id="chat-temp" min="0" max="2" step="0.1" value="${chatUi.temperature !== undefined ? chatUi.temperature : ''}" placeholder="0.7" />
+            </label>
+            <label class="chat-ctx-label">${escapeHtml(tr('chat.maxTokens', 'Max Tokens'))}
+              <input type="number" id="chat-max-tokens" min="16" max="131072" step="64" value="${chatUi.maxTokens || ''}" placeholder="Auto" />
+            </label>
             <button type="button" class="btn ghost sm chat-field-full" id="chat-system-toggle" title="${escapeHtml(t('chat.systemHint'))}">
               ${escapeHtml(t('chat.systemPrompt'))}${chatUi.systemPrompt ? ' ·' : ''}
             </button>
-            <label class="chat-ctx-label chat-field-full" title="${escapeHtml(t('chat.resumeHint'))}">${escapeHtml(t('chat.resume'))}
-              <input type="text" id="chat-resume" value="${escapeHtml(chatUi.resumeId || '')}" placeholder="${escapeHtml(t('chat.resumePh'))}" spellcheck="false" />
-            </label>
-            <div class="chat-checks">
-            <label class="check-inline" for="chat-fork">
-              <input type="checkbox" id="chat-fork" ${chatUi.forkSession ? 'checked' : ''} />
-              ${escapeHtml(t('chat.fork'))}
-            </label>
-            <label class="check-inline" for="chat-memory">
-              <input type="checkbox" id="chat-memory" ${chatUi.memory ? 'checked' : ''} />
-              ${escapeHtml(t('chat.memory'))}
-            </label>
-            <label class="check-inline" for="chat-no-plan">
-              <input type="checkbox" id="chat-no-plan" ${chatUi.noPlan ? 'checked' : ''} />
-              ${escapeHtml(t('chat.noPlan'))}
-            </label>
-            </div>
-            <label class="chat-ctx-label chat-field-full">${escapeHtml(t('chat.permission'))}
-              <select id="chat-perm">
-                ${['', 'default', 'acceptEdits', 'auto', 'dontAsk', 'bypassPermissions', 'plan']
-                  .map((v) => {
-                    const label = v || t('chat.effortDefault');
-                    const sel = (chatUi.permissionMode || '') === v ? ' selected' : '';
-                    return `<option value="${escapeHtml(v)}"${sel}>${escapeHtml(label)}</option>`;
-                  })
-                  .join('')}
-              </select>
-            </label>
+            <details class="chat-field-full" style="grid-column:1 / -1">
+              <summary class="muted" style="cursor:pointer;font-size:0.78rem;font-weight:700;padding:4px 0">${escapeHtml(tr('chat.legacySessionOpts', 'Advanced Session & Policy Options'))}</summary>
+              <div class="form-grid" style="margin-top:8px">
+                <label class="chat-ctx-label chat-field-full" title="${escapeHtml(t('chat.resumeHint'))}">${escapeHtml(t('chat.resume'))}
+                  <input type="text" id="chat-resume" value="${escapeHtml(chatUi.resumeId || '')}" placeholder="${escapeHtml(t('chat.resumePh'))}" spellcheck="false" />
+                </label>
+                <div class="chat-checks">
+                  <label class="check-inline" for="chat-fork">
+                    <input type="checkbox" id="chat-fork" ${chatUi.forkSession ? 'checked' : ''} />
+                    ${escapeHtml(t('chat.fork'))}
+                  </label>
+                  <label class="check-inline" for="chat-memory">
+                    <input type="checkbox" id="chat-memory" ${chatUi.memory ? 'checked' : ''} />
+                    ${escapeHtml(t('chat.memory'))}
+                  </label>
+                  <label class="check-inline" for="chat-no-plan">
+                    <input type="checkbox" id="chat-no-plan" ${chatUi.noPlan ? 'checked' : ''} />
+                    ${escapeHtml(t('chat.noPlan'))}
+                  </label>
+                </div>
+                <label class="chat-ctx-label chat-field-full">${escapeHtml(t('chat.permission'))}
+                  <select id="chat-perm">
+                    ${['', 'default', 'acceptEdits', 'auto', 'dontAsk', 'bypassPermissions', 'plan']
+                      .map((v) => {
+                        const label = v || t('chat.effortDefault');
+                        const sel = (chatUi.permissionMode || '') === v ? ' selected' : '';
+                        return `<option value="${escapeHtml(v)}"${sel}>${escapeHtml(label)}</option>`;
+                      })
+                      .join('')}
+                  </select>
+                </label>
+              </div>
+            </details>
           </div>
           <div class="chat-system-wrap" id="chat-system-wrap" ${chatUi.systemOpen || chatUi.systemPrompt ? '' : 'hidden'}>
             <label class="chat-system-label" for="chat-system">${escapeHtml(t('chat.systemPrompt'))}
@@ -9391,6 +9798,23 @@ async function renderChatPlayground() {
     if (chatUi.systemOpen) document.getElementById('chat-system')?.focus();
   };
 
+  document.getElementById('chat-temp')?.addEventListener('change', () => captureChatUi());
+  document.getElementById('chat-max-tokens')?.addEventListener('change', () => captureChatUi());
+  document.getElementById('chat-view-code')?.addEventListener('click', () => {
+    captureChatUi();
+    const draft = document.getElementById('chat-input')?.value?.trim() || '';
+    const lastUser = [...chatMessages].reverse().find((m) => m.role === 'user')?.content || '';
+    const selKey = (state.keys || []).find((k) => k.id === chatUi.keyId);
+    openCodeSnippetModal({
+      title: tr('chat.viewCode', 'View SDK / cURL Code'),
+      apiKey: selKey ? `${selKey.keyPrefix}YOUR_SECRET` : undefined,
+      model: chatUi.model || 'echo',
+      systemPrompt: chatUi.systemPrompt || '',
+      userPrompt: draft || lastUser || 'Explain how local inference works.',
+      temperature: chatUi.temperature,
+      maxTokens: chatUi.maxTokens,
+    });
+  });
   document.getElementById('chat-new').onclick = () => {
     resetChatThread(true);
   };
@@ -9666,6 +10090,12 @@ async function sendChatMessage() {
     };
     if (effort) body.reasoning_effort = effort;
     captureChatUi();
+    if (chatUi.temperature !== undefined && Number.isFinite(chatUi.temperature)) {
+      body.temperature = chatUi.temperature;
+    }
+    if (chatUi.maxTokens !== undefined && Number.isFinite(chatUi.maxTokens) && chatUi.maxTokens > 0) {
+      body.max_tokens = chatUi.maxTokens;
+    }
     if (chatUi.resumeId) body.resume = chatUi.resumeId;
     if (chatUi.forkSession) body.fork_session = true;
     if (chatUi.memory) body.experimental_memory = true;
@@ -9817,7 +10247,7 @@ async function renderSupport() {
     )
     .join('');
 
-  document.getElementById('app').innerHTML = shell(`
+  mountShell(`
     <div class="topbar">
       <h2>${escapeHtml(t('support.title'))}</h2>
     </div>
@@ -9909,7 +10339,7 @@ function businessMailto() {
 
 function renderBusiness() {
   const mail = businessMailto();
-  document.getElementById('app').innerHTML = shell(`
+  mountShell(`
     <div class="topbar">
       <h2>${escapeHtml(t('business.title'))}</h2>
     </div>
@@ -10048,7 +10478,39 @@ const CURATED_PACKS = [
     quants: [],
     vramMb: 20000,
   },
+  {
+    id: 'mlx-community/Qwen2.5-3B-Instruct-4bit',
+    label: 'Qwen2.5 3B MLX (4-bit)',
+    modality: 'text',
+    runtime: 'mlx',
+    quants: [],
+    vramMb: 2400,
+  },
+  {
+    id: 'nomic-ai/nomic-embed-text-v1.5-GGUF',
+    label: 'Nomic Embed v1.5',
+    modality: 'embedding',
+    runtime: 'llamacpp',
+    quants: ['Q8_0', 'Q4_K_M'],
+    vramMb: 384,
+  },
 ];
+
+function fitBadgeHtml(vramMb, budgetMb) {
+  const need = Math.max(0, Number(vramMb) || 0);
+  const cap = Math.max(512, Number(budgetMb) || state.telemetry?.budgetMb || 24000);
+  if (!need) return '';
+  let tier = 'exceeds';
+  let label = tr('catalog.fitExceeds', 'Over Budget');
+  if (need <= cap * 0.72) {
+    tier = 'comfortable';
+    label = tr('catalog.fitOk', 'Fits');
+  } else if (need <= cap) {
+    tier = 'tight';
+    label = tr('catalog.fitTight', 'Tight');
+  }
+  return `<span class="fit-badge fit-badge--${tier}">${escapeHtml(label)}</span>`;
+}
 
 function catalogPackName(p) {
   return p.label || String(p.id || '').split('/').pop() || p.id || '';
@@ -10323,6 +10785,7 @@ function catalogHubRowHtml(h, local) {
   const isPulling = catalogQueueHas(h.id);
   const canPull =
     h.runtime === 'llamacpp' ||
+    h.runtime === 'mlx' ||
     h.runtime === 'whisper' ||
     h.runtime === 'diffusion' ||
     h.runtime === 'tts';
@@ -10342,7 +10805,7 @@ function catalogHubRowHtml(h, local) {
           <div class="cell-sub">${escapeHtml(h.sizeLabel || t('catalog.sizeEst'))}</div>
         </td>
         <td class="catalog-vram-cell">
-          <div class="cell-primary">${escapeHtml(fmtMb(h.vramMb))}</div>
+          <div class="cell-primary">${escapeHtml(fmtMb(h.vramMb))}${fitBadgeHtml(h.vramMb)}</div>
           <div class="cell-sub">${h.paramsB ? escapeHtml(`${h.paramsB}B`) : escapeHtml(t('catalog.sizeEst'))}</div>
         </td>
         <td>${escapeHtml(fmtDownloads(h.downloads))}</td>
@@ -10469,16 +10932,25 @@ async function renderCatalog() {
   const loadedIds = new Set(loaded.map((m) => m.id));
   const usedMb = data.usedMb ?? 0;
   const budgetMb = data.budgetMb ?? 0;
+  const hw = data.hardware || {};
+  state.telemetry = {
+    ...(state.telemetry || {}),
+    loadedCount: loaded.length,
+    activeModel: loaded[0]?.id || state.telemetry?.activeModel || '',
+    usedMb,
+    budgetMb: budgetMb || state.telemetry?.budgetMb || 24000,
+    chip: hw.acceleratorLabel || hw.chip || state.telemetry?.chip || '',
+  };
   const vramPct = budgetMb
     ? Math.min(100, Math.round((usedMb / budgetMb) * 100))
     : 0;
   const tab =
-    state.catalogTab === 'hub' || state.catalogTab === 'local'
+    state.catalogTab === 'hub' || state.catalogTab === 'packs' || state.catalogTab === 'local'
       ? state.catalogTab
       : 'local';
   state.catalogTab = tab;
   const modality = state.catalogModality || '';
-  const modalities = ['text', 'image', 'video', 'tts', 'stt'];
+  const modalities = ['text', 'image', 'video', 'tts', 'stt', 'embedding'];
   const visiblePacks = modality
     ? packs.filter((p) => p.modality === modality)
     : packs;
@@ -10512,7 +10984,7 @@ async function renderCatalog() {
         <td><span class="badge muted">${escapeHtml(catalogModalityLabel(p.modality))}</span></td>
         <td><span class="badge muted">${escapeHtml(p.runtime || '—')}</span></td>
         <td>${quantHtml}</td>
-        <td class="catalog-vram-cell">${p.vramMb ?? 0} MB</td>
+        <td class="catalog-vram-cell">${p.vramMb ?? 0} MB${fitBadgeHtml(p.vramMb, budgetMb)}</td>
         <td>${
           onDisk.length
             ? `<span class="badge success">${escapeHtml(t('catalog.onDisk'))}</span>`
@@ -10530,7 +11002,7 @@ async function renderCatalog() {
   const packEmpty = `
     <tr class="empty-row"><td colspan="7">
       <div class="data-empty">
-        <div class="data-empty-icon">∅</div>
+        <div class="data-empty-icon">${ICONS.inbox}</div>
         <strong>${escapeHtml(t('catalog.emptyPacks'))}</strong>
       </div>
     </td></tr>`;
@@ -10544,7 +11016,7 @@ async function renderCatalog() {
           <div class="cell-primary mono">${escapeHtml(m.id)}</div>
           <div class="cell-sub" title="${escapeHtml(m.path || '')}">${escapeHtml(m.path || '—')}</div>
         </td>
-        <td class="catalog-vram-cell">${m.vramMb ?? 0} MB</td>
+        <td class="catalog-vram-cell">${m.vramMb ?? 0} MB${fitBadgeHtml(m.vramMb, budgetMb)}</td>
         <td>${
           isLoaded
             ? `<span class="badge success">${escapeHtml(t('catalog.loaded'))}</span>`
@@ -10564,7 +11036,7 @@ async function renderCatalog() {
   const localEmpty = `
     <tr class="empty-row"><td colspan="4">
       <div class="data-empty">
-        <div class="data-empty-icon">∅</div>
+        <div class="data-empty-icon">${ICONS.inbox}</div>
         <strong>${escapeHtml(t('catalog.emptyLocal'))}</strong>
         <p class="muted">${escapeHtml(t('catalog.emptyLocalHint'))}</p>
       </div>
@@ -10582,7 +11054,7 @@ async function renderCatalog() {
         <div class="label">${escapeHtml(t('catalog.kpiVram'))}</div>
         <div class="value value-sm">${usedMb}<span class="dash-kpi-den">/${budgetMb}</span></div>
         <div class="usage-bar ${vramPct > 80 ? 'warn' : ''}"><span style="width:${vramPct}%"></span></div>
-        <div class="muted card-sub">${escapeHtml(tf('catalog.kpiVramSub', { used: usedMb, budget: budgetMb }))}</div>
+        <div class="muted card-sub">${escapeHtml(hw.acceleratorLabel ? `${hw.acceleratorLabel} · ` : '')}${escapeHtml(tf('catalog.kpiVramSub', { used: usedMb, budget: budgetMb }))}</div>
       </div>
       <div class="card">
         <div class="label">${escapeHtml(t('catalog.kpiLocal'))}</div>
@@ -10655,7 +11127,7 @@ async function renderCatalog() {
   const hubEmpty = `
     <tr class="empty-row"><td colspan="8">
       <div class="data-empty">
-        <div class="data-empty-icon">∅</div>
+        <div class="data-empty-icon">${ICONS.inbox}</div>
         <strong>${escapeHtml(t('catalog.hubEmpty'))}</strong>
       </div>
     </td></tr>`;
@@ -10718,7 +11190,7 @@ async function renderCatalog() {
       ${hubHits.length ? catalogHubPagerHtml(hubHits.length, Boolean(state.catalogHubNext), false) : ''}
     </div>`;
 
-  document.getElementById('app').innerHTML = shell(`
+  mountShell(`
     <div class="topbar">
       <h2>${escapeHtml(t('catalog.title'))}</h2>
       <div class="toolbar">
@@ -10741,6 +11213,10 @@ async function renderCatalog() {
           ${escapeHtml(t('catalog.tabLocal'))}
           <span class="seg-tab-count">${local.length}</span>
         </button>
+        <button type="button" role="tab" class="seg-tab ${tab === 'packs' ? 'is-active' : ''}" data-catalog-tab="packs" aria-selected="${tab === 'packs'}">
+          ${escapeHtml(tr('catalog.tabPacks', 'Curated Packs'))}
+          <span class="seg-tab-count">${visiblePacks.length}</span>
+        </button>
         <button type="button" role="tab" class="seg-tab ${tab === 'hub' ? 'is-active' : ''}" data-catalog-tab="hub" aria-selected="${tab === 'hub'}">
           ${escapeHtml(t('catalog.tabHub'))}
         </button>
@@ -10748,6 +11224,10 @@ async function renderCatalog() {
       <div class="usage-tab-body">
         <div class="usage-tab-pane catalog-tab-pane" id="catalog-tab-local" ${tab === 'local' ? '' : 'hidden'}>
           ${localTable}
+        </div>
+        <div class="usage-tab-pane catalog-tab-pane" id="catalog-tab-packs" ${tab === 'packs' ? '' : 'hidden'}>
+          ${modFilter}
+          ${packsTable}
         </div>
         <div class="usage-tab-pane catalog-tab-pane" id="catalog-tab-hub" ${tab === 'hub' ? '' : 'hidden'}>
           ${hubSearch}
@@ -10854,13 +11334,15 @@ async function renderCatalog() {
   document.querySelectorAll('[data-load]').forEach((btn) => {
     btn.onclick = async () => {
       try {
+        const mid = btn.getAttribute('data-load');
         await api('/models/load', {
           method: 'POST',
           body: JSON.stringify({
-            id: btn.getAttribute('data-load'),
+            id: mid,
             vramMb: Number(btn.getAttribute('data-vram') || 0),
           }),
         });
+        showToast(`${t('catalog.loaded')}: ${mid}`, 'success');
         await renderCatalog();
       } catch (e) {
         onErr(e);
@@ -11168,7 +11650,7 @@ async function renderRuntimes() {
     })
     .join('');
 
-  document.getElementById('app').innerHTML = shell(`
+  mountShell(`
     <div class="topbar">
       <h2>${escapeHtml(t('runtimes.title'))}</h2>
       <div class="toolbar">
@@ -11294,7 +11776,7 @@ async function render() {
     else if (state.page === 'business') await renderBusiness();
     else await renderDashboard();
   } catch (e) {
-    app.innerHTML = shell(`<div class="error-box">${escapeHtml(e.message)}</div>`);
+    mountShell(`<div class="error-box">${escapeHtml(e.message)}</div>`);
     bindShell();
   }
 }
@@ -11839,7 +12321,7 @@ function applyQueueSoftUpdate({ s, pol, jobs, total, by }) {
       queueJobRowsHtml(jobs) ||
       `<tr class="empty-row"><td colspan="9">
         <div class="data-empty">
-          <div class="data-empty-icon">∅</div>
+          <div class="data-empty-icon">${ICONS.inbox}</div>
           <strong>${escapeHtml(t('queue.empty'))}</strong>
         </div>
       </td></tr>`;
@@ -12213,7 +12695,7 @@ async function renderQueue(opts = {}) {
       </div>
     </div>`;
 
-  document.getElementById('app').innerHTML = shell(`
+  mountShell(`
   <div id="queue-root" class="${queueOn ? '' : 'is-feature-off'}">
     <div class="topbar">
       <h2>${escapeHtml(t('queue.title'))}</h2>
@@ -12396,6 +12878,7 @@ async function renderQueue(opts = {}) {
     await api('/queue/policy', { method: 'PUT', body: JSON.stringify(body) });
     state._queuePolicyCache = { ...(state._queuePolicyCache || {}), ...body };
     showError('');
+    showToast(t('common.saved') !== 'common.saved' ? t('common.saved') : 'Saved', 'success');
     renderQueue().catch(onErr);
   };
 

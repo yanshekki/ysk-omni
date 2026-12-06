@@ -17,7 +17,21 @@
   "logout": "登出",
   "shell": {
     "menu": "开启选单",
-    "closeMenu": "关闭选单"
+    "closeMenu": "关闭选单",
+    "groupWorkspace": "工作台",
+    "groupCompute": "模型与算力",
+    "groupGovernance": "存取与治理",
+    "groupSystem": "系统运维",
+    "quickJump": "快速跳转",
+    "themeLight": "浅色主题",
+    "themeDark": "深色主题",
+    "themeAuto": "跟随系统",
+    "themeLabel": "主题外观",
+    "cmdPlaceholder": "搜寻页面、模型或快捷动作…",
+    "cmdEmpty": "找不到相符指令",
+    "cmdQuickActions": "快捷操作",
+    "cmdCopyEndpoint": "复制 OpenAI 基底网址 (/v1)",
+    "activeModelHint": "当前载入模型 · 点击前往目录管理"
   },
   "nav": {
     "dashboard": "仪表板",
@@ -294,7 +308,12 @@
     "showLess": "收合",
     "copy": "复制",
     "copied": "已复制",
-    "copyFail": "复制失败"
+    "copyFail": "复制失败",
+    "viewCode": "检视 SDK / cURL 代码",
+    "viewCodeShort": "代码",
+    "temperature": "采样温度",
+    "maxTokens": "最大输出 Token",
+    "legacySessionOpts": "进阶工作阶段与权限选项"
   },
   "status": {
     "success": "成功",
@@ -396,7 +415,18 @@
     "authOtp": "OTP 工作阶段",
     "encryption": "加密",
     "ready": "就绪",
-    "notReady": "未就绪"
+    "notReady": "未就绪",
+    "launchpadTitle": "快速启动引导 · 三步完成本机推理部署",
+    "launchpadSub": "检查执行环境、拉取推荐模型，并接入你的应用程序",
+    "stepInstall": "检查环境",
+    "step1Title": "本机推论执行环境",
+    "step1Desc": "一键安装 llama.cpp 或 Apple MLX 引擎",
+    "step2Title": "拉取并载入精选模型",
+    "step2Desc": "根据硬件适配标签选择适合本机内存的模型",
+    "step3Title": "对话测试与一键接入 SDK",
+    "step3Desc": "在对话操场串流测试，或复制 OpenAI / Cursor 设定",
+    "traffic24h": "24 小时流量与延迟趋势",
+    "avgLatency": "平均延迟"
   },
   "chats": {
     "title": "对话记录",
@@ -491,7 +521,11 @@
     "modelsCount": "{n} 个模型",
     "modelsExtra": "其他模型 id",
     "modelsExtraHint": "每行一个模型 id，用于上方未列出的识别名称。",
-    "modelsPlaceholder": "org/repo:Q4_K_M"
+    "modelsPlaceholder": "org/repo:Q4_K_M",
+    "quickConnectTitle": "快速接入指南与 SDK 代码范例",
+    "quickConnectBtn": "接入指南",
+    "connectShort": "接入",
+    "copiedNewKey": "新 API 金钥已复制到剪贴簿"
   },
   "docs": {
     "title": "文件",
@@ -705,7 +739,7 @@
   "catalog": {
     "title": "目录",
     "intro": "从 Hugging Face 搜寻并拉取模型，再以 llama-server 载入本机 GGUF。",
-    "tabPacks": "精选包",
+    "tabPacks": "精选推荐包",
     "tabLocal": "本机模型",
     "tabHub": "Hugging Face",
     "kpiLoaded": "已载入",
@@ -782,8 +816,12 @@
       "image": "图像",
       "video": "影片",
       "tts": "语音",
-      "stt": "转录"
-    }
+      "stt": "转录",
+      "embedding": "向量嵌入"
+    },
+    "fitOk": "流畅运行",
+    "fitTight": "内存紧凑",
+    "fitExceeds": "超出预算"
   },
   "runtimes": {
     "title": "执行环境",
@@ -1355,7 +1393,10 @@
     "ipLabel": "IP",
     "uaLabel": "UA",
     "httpStatus": "HTTP",
-    "appVersion": "版本 {v}"
+    "appVersion": "版本 {v}",
+    "copy": "复制",
+    "copied": "已复制到剪贴簿",
+    "saved": "已成功储存"
   },
   "errors": {
     "unauthorized": "凭证无效或缺失，请重新登入。",

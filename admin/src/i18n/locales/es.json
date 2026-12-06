@@ -17,7 +17,21 @@
   "logout": "Cerrar sesión",
   "shell": {
     "menu": "Abrir menú",
-    "closeMenu": "Cerrar menú"
+    "closeMenu": "Cerrar menú",
+    "groupWorkspace": "Espacio de trabajo",
+    "groupCompute": "Modelos y cómputo",
+    "groupGovernance": "Acceso y gobernanza",
+    "groupSystem": "Sistema y operaciones",
+    "quickJump": "Salto rápido",
+    "themeLight": "Tema claro",
+    "themeDark": "Tema oscuro",
+    "themeAuto": "Tema del sistema",
+    "themeLabel": "Tema",
+    "cmdPlaceholder": "Buscar páginas, modelos o acciones...",
+    "cmdEmpty": "Sin comandos coincidentes",
+    "cmdQuickActions": "Acciones rápidas",
+    "cmdCopyEndpoint": "Copiar URL base de OpenAI (/v1)",
+    "activeModelHint": "Modelo activo · Clic para gestionar el catálogo"
   },
   "nav": {
     "dashboard": "Panel",
@@ -294,7 +308,12 @@
     "showLess": "Mostrar menos",
     "copy": "Copiar",
     "copied": "Copiado",
-    "copyFail": "Error al copiar"
+    "copyFail": "Error al copiar",
+    "viewCode": "Ver código SDK / cURL",
+    "viewCodeShort": "Código",
+    "temperature": "Temperatura",
+    "maxTokens": "Tokens máximos",
+    "legacySessionOpts": "Opciones avanzadas de sesión y políticas"
   },
   "status": {
     "success": "éxito",
@@ -396,7 +415,18 @@
     "authOtp": "Sesión OTP",
     "encryption": "Cifrado",
     "ready": "Listo",
-    "notReady": "No listo"
+    "notReady": "No listo",
+    "launchpadTitle": "Guía de inicio rápido · Listo en 3 pasos",
+    "launchpadSub": "Verifica el entorno, descarga un modelo y conecta tus apps",
+    "stepInstall": "Revisar entorno",
+    "step1Title": "Entorno de inferencia local",
+    "step1Desc": "Instala llama.cpp o Apple MLX con un clic",
+    "step2Title": "Descargar y cargar modelo inicial",
+    "step2Desc": "Elige un modelo acorde a la memoria de tu equipo",
+    "step3Title": "Probar Studio y conectar SDK",
+    "step3Desc": "Prueba en el chat o copia la configuración para OpenAI / Cursor",
+    "traffic24h": "Tendencia de tráfico y latencia (24h)",
+    "avgLatency": "Latencia media"
   },
   "chats": {
     "title": "Historial de chat",
@@ -491,7 +521,11 @@
     "modelsCount": "{n} modelos",
     "modelsExtra": "Id de modelo adicionales",
     "modelsExtraHint": "Un id de modelo por línea para ids no listados arriba.",
-    "modelsPlaceholder": "org/repo:Q4_K_M"
+    "modelsPlaceholder": "org/repo:Q4_K_M",
+    "quickConnectTitle": "Conexión rápida y fragmentos SDK",
+    "quickConnectBtn": "Conectar",
+    "connectShort": "SDK",
+    "copiedNewKey": "Nueva clave API copiada al portapapeles"
   },
   "docs": {
     "title": "Documentos",
@@ -705,7 +739,7 @@
   "catalog": {
     "title": "Catálogo",
     "intro": "Busque y descargue modelos de Hugging Face, luego cargue un GGUF local en llama-server.",
-    "tabPacks": "Paquetes seleccionados",
+    "tabPacks": "Paquetes recomendados",
     "tabLocal": "Modelos locales",
     "tabHub": "Hugging Face",
     "kpiLoaded": "Cargado",
@@ -782,8 +816,12 @@
       "image": "Imagen",
       "video": "Vídeo",
       "tts": "Voz",
-      "stt": "Transcribir"
-    }
+      "stt": "Transcribir",
+      "embedding": "Embeddings"
+    },
+    "fitOk": "Óptimo",
+    "fitTight": "Ajustado",
+    "fitExceeds": "Excede memoria"
   },
   "runtimes": {
     "title": "Runtimes",
@@ -1355,7 +1393,10 @@
     "ipLabel": "IP",
     "uaLabel": "UA",
     "httpStatus": "HTTP",
-    "appVersion": "v{v}"
+    "appVersion": "v{v}",
+    "copy": "Copiar",
+    "copied": "Copiado al portapapeles",
+    "saved": "Guardado correctamente"
   },
   "errors": {
     "unauthorized": "Credenciales no válidas o ausentes. Vuelva a iniciar sesión.",

@@ -54,6 +54,7 @@ const V1_COVERAGE: Array<{
   { method: 'get', path: '/v1/videos/:id/content', coveredBy: 'v1.media-full' },
   { method: 'post', path: '/v1/audio/speech', coveredBy: 'v1.media-full' },
   { method: 'post', path: '/v1/audio/transcriptions', coveredBy: 'v1.media-full' },
+  { method: 'post', path: '/v1/embeddings', coveredBy: 'routes.hit-matrix / unit' },
 ];
 
 describe('v1 + health routes registry', () => {

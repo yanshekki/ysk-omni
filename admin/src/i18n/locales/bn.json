@@ -17,7 +17,21 @@
   "logout": "লগ আউট",
   "shell": {
     "menu": "মেনু খুলুন",
-    "closeMenu": "মেনু বন্ধ"
+    "closeMenu": "মেনু বন্ধ",
+    "groupWorkspace": "ওয়ার্কস্পেস",
+    "groupCompute": "মডেল ও কম্পিউট",
+    "groupGovernance": "অ্যাক্সেস ও গভর্ন্যান্স",
+    "groupSystem": "সিস্টেম ও অপারেশন",
+    "quickJump": "দ্রুত জাম্প",
+    "themeLight": "হালকা থিম",
+    "themeDark": "গাঢ় থিম",
+    "themeAuto": "সিস্টেম থিম",
+    "themeLabel": "থিম",
+    "cmdPlaceholder": "পৃষ্ঠা, মডেল বা কাজ খুঁজুন...",
+    "cmdEmpty": "কোনো কমান্ড মেলেনি",
+    "cmdQuickActions": "দ্রুত কাজ",
+    "cmdCopyEndpoint": "OpenAI বেস URL (/v1) কপি করুন",
+    "activeModelHint": "সক্রিয় মডেল · ক্যাটালগ পরিচালনা করতে ক্লিক করুন"
   },
   "nav": {
     "dashboard": "ড্যাশবোর্ড",
@@ -294,7 +308,12 @@
     "showLess": "কম দেখান",
     "copy": "কপি",
     "copied": "কপি হয়েছে",
-    "copyFail": "কপি ব্যর্থ"
+    "copyFail": "কপি ব্যর্থ",
+    "viewCode": "SDK / cURL কোড দেখুন",
+    "viewCodeShort": "কোড",
+    "temperature": "টেম্পারেচার",
+    "maxTokens": "সর্বোচ্চ টোকেন",
+    "legacySessionOpts": "উন্নত সেশন ও নীতি বিকল্প"
   },
   "status": {
     "success": "সফল",
@@ -396,7 +415,18 @@
     "authOtp": "OTP সেশন",
     "encryption": "এনক্রিপশন",
     "ready": "প্রস্তুত",
-    "notReady": "প্রস্তুত নয়"
+    "notReady": "প্রস্তুত নয়",
+    "launchpadTitle": "কুইক-স্টার্ট লঞ্চপ্যাড · ৩ ধাপে প্রস্তুত",
+    "launchpadSub": "রানটাইম যাচাই করুন, মডেল পুল করুন এবং অ্যাপ সংযুক্ত করুন",
+    "stepInstall": "রানটাইম পরীক্ষা",
+    "step1Title": "লোকাল ইনফারেন্স রানটাইম",
+    "step1Desc": "এক ক্লিকে llama.cpp বা Apple MLX ইনস্টল করুন",
+    "step2Title": "স্টার্টার মডেল পুল ও লোড করুন",
+    "step2Desc": "আপনার হার্ডওয়্যার মেমরির উপযুক্ত মডেল বেছে নিন",
+    "step3Title": "স্টুডিও টেস্ট ও SDK সংযোগ",
+    "step3Desc": "চ্যাটে স্ট্রিম করুন বা OpenAI / Cursor কনফিগ কপি করুন",
+    "traffic24h": "২৪ ঘণ্টার ট্রাফিক ও ল্যাটেন্সি প্রবণতা",
+    "avgLatency": "গড় ল্যাটেন্সি"
   },
   "chats": {
     "title": "চ্যাট ইতিহাস",
@@ -491,7 +521,11 @@
     "modelsCount": "{n} মডেল",
     "modelsExtra": "অতিরিক্ত মডেল id",
     "modelsExtraHint": "উপরে তালিকাভুক্ত নয় এমন id-এর জন্য প্রতি লাইনে একটি মডেল id।",
-    "modelsPlaceholder": "org/repo:Q4_K_M"
+    "modelsPlaceholder": "org/repo:Q4_K_M",
+    "quickConnectTitle": "কুইক কানেক্ট ও SDK স্নিপেট",
+    "quickConnectBtn": "কুইক কানেক্ট",
+    "connectShort": "SDK",
+    "copiedNewKey": "নতুন API কী ক্লিপবোর্ডে কপি হয়েছে"
   },
   "docs": {
     "title": "নথি",
@@ -705,7 +739,7 @@
   "catalog": {
     "title": "ক্যাটালগ",
     "intro": "Hugging Face থেকে মডেল খুঁজে পুল করুন, তারপর স্থানীয় GGUF llama-server-এ লোড করুন।",
-    "tabPacks": "কিউরেটেড প্যাক",
+    "tabPacks": "বাছাইকৃত প্যাক",
     "tabLocal": "স্থানীয় মডেল",
     "tabHub": "Hugging Face",
     "kpiLoaded": "লোড হয়েছে",
@@ -782,8 +816,12 @@
       "image": "ছবি",
       "video": "ভিডিও",
       "tts": "বক্তৃতা",
-      "stt": "ট্রান্সক্রাইব"
-    }
+      "stt": "ট্রান্সক্রাইব",
+      "embedding": "এম্বেডিং"
+    },
+    "fitOk": "উপযুক্ত",
+    "fitTight": "টাইট",
+    "fitExceeds": "বাজেটের বাইরে"
   },
   "runtimes": {
     "title": "রানটাইম",
@@ -1355,7 +1393,10 @@
     "ipLabel": "আইপি",
     "uaLabel": "UA",
     "httpStatus": "HTTP",
-    "appVersion": "v{v}"
+    "appVersion": "v{v}",
+    "copy": "কপি",
+    "copied": "ক্লিপবোর্ডে কপি হয়েছে",
+    "saved": "সফলভাবে সংরক্ষিত"
   },
   "errors": {
     "unauthorized": "অবৈধ বা অনুপস্থিত ক্রেডেনশিয়াল। অনুগ্রহ করে আবার সাইন ইন করুন।",

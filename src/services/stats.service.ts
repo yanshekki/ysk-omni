@@ -5,6 +5,11 @@ import { ipBlacklistService } from './ip-blacklist.service';
 import { ddosPolicyService } from './ddos-policy.service';
 import { abuseGuardService } from './abuse-guard.service';
 import { settingsService } from './settings.service';
+import { hardwareService } from './hardware.service';
+import { vramScheduler } from './vram-scheduler';
+import { engineManager } from './runtimes/engine-manager';
+import { llamaServerBin } from './runtimes/llama-server';
+import { mlxAvailable } from './runtimes/mlx';
 import {
   getAbuseCounters,
   getConnectionsSnapshot,
@@ -37,6 +42,7 @@ export class StatsService {
       model24h,
       banList,
       settings,
+      raw24hSamples,
     ] = await Promise.all([
       prisma.chatRequest.count(),
       prisma.chatRequest.count({ where: { status: 'success' } }),
@@ -94,6 +100,14 @@ export class StatsService {
       }),
       ipBlacklistService.list().catch(() => []),
       settingsService.getAll().catch(() => null),
+      prisma.chatRequest
+        .findMany({
+          where: { createdAt: { gte: since24h } },
+          select: { createdAt: true, status: true, durationMs: true },
+          orderBy: { createdAt: 'asc' },
+          take: 5000,
+        })
+        .catch(() => []),
     ]);
 
     const policy = await ddosPolicyService.get().catch(() =>
@@ -109,6 +123,54 @@ export class StatsService {
 
     const encryptionReady = env.encryptionKey?.length === 32;
 
+    // Build 24 hourly buckets ending at current hour + latency percentiles
+    const bucketEndHour = new Date(now);
+    bucketEndHour.setMinutes(0, 0, 0);
+    const buckets = Array.from({ length: 24 }, (_, idx) => {
+      const startMs = bucketEndHour.getTime() - (23 - idx) * 3_600_000;
+      const d = new Date(startMs);
+      const hh = `${String(d.getHours()).padStart(2, '0')}:00`;
+      return {
+        hour: hh,
+        startMs,
+        ok: 0,
+        err: 0,
+        durSum: 0,
+        durCount: 0,
+      };
+    });
+    const durations: number[] = [];
+    for (const row of raw24hSamples) {
+      const ts = new Date(row.createdAt).getTime();
+      const diffHours = Math.floor((ts - buckets[0].startMs) / 3_600_000);
+      const slot = Math.min(23, Math.max(0, diffHours));
+      if (row.status === 'success') buckets[slot].ok += 1;
+      else if (row.status === 'error' || row.status === 'timeout')
+        buckets[slot].err += 1;
+      if (typeof row.durationMs === 'number' && row.durationMs > 0) {
+        buckets[slot].durSum += row.durationMs;
+        buckets[slot].durCount += 1;
+        durations.push(row.durationMs);
+      }
+    }
+    durations.sort((a, b) => a - b);
+    const avgLatencyMs24h = durations.length
+      ? Math.round(durations.reduce((s, n) => s + n, 0) / durations.length)
+      : 0;
+    const p95LatencyMs24h = durations.length
+      ? durations[Math.min(durations.length - 1, Math.floor(durations.length * 0.95))]
+      : 0;
+    const hourly24h = buckets.map((b) => ({
+      hour: b.hour,
+      ok: b.ok,
+      err: b.err,
+      avgMs: b.durCount > 0 ? Math.round(b.durSum / b.durCount) : 0,
+    }));
+
+    const hw = hardwareService.getProfile();
+    const vramSnap = vramScheduler.snapshot();
+    const loadedEngines = engineManager.list();
+
     return {
       generatedAt: new Date().toISOString(),
       totals: {
@@ -120,6 +182,8 @@ export class StatsService {
         error24h,
         successRate: successRateAll,
         successRate24h,
+        avgLatencyMs24h,
+        p95LatencyMs24h,
         activeKeys,
         totalKeys,
         documents: totalDocs,
@@ -131,6 +195,14 @@ export class StatsService {
         mediaJobs,
         bans: Array.isArray(banList) ? banList.length : 0,
         autoBanTotal: abuseGuardService.getAutoBanTotal(),
+      },
+      hourly24h,
+      compute: {
+        hardware: hw,
+        usedMb: vramSnap.usedMb,
+        budgetMb: vramSnap.budgetMb || hw.recommendedBudgetMb,
+        loaded: loadedEngines,
+        hasLocalRuntime: Boolean(llamaServerBin() || mlxAvailable()),
       },
       statusBreakdown: Object.fromEntries(
         statusGroups.map((g) => [g.status, g._count.status]),

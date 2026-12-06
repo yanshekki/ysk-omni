@@ -17,7 +17,21 @@
   "logout": "Keluar",
   "shell": {
     "menu": "Buka menu",
-    "closeMenu": "Tutup menu"
+    "closeMenu": "Tutup menu",
+    "groupWorkspace": "Ruang Kerja",
+    "groupCompute": "Model & Komputasi",
+    "groupGovernance": "Akses & Tata Kelola",
+    "groupSystem": "Sistem & Operasi",
+    "quickJump": "Lompat Cepat",
+    "themeLight": "Tema Terang",
+    "themeDark": "Tema Gelap",
+    "themeAuto": "Tema Sistem",
+    "themeLabel": "Tema",
+    "cmdPlaceholder": "Cari halaman, model, atau tindakan...",
+    "cmdEmpty": "Tidak ada perintah yang cocok",
+    "cmdQuickActions": "Tindakan Cepat",
+    "cmdCopyEndpoint": "Salin URL Dasar OpenAI (/v1)",
+    "activeModelHint": "Model aktif · Klik untuk mengelola Katalog"
   },
   "nav": {
     "dashboard": "Dasbor",
@@ -294,7 +308,12 @@
     "showLess": "Tampilkan lebih sedikit",
     "copy": "Salin",
     "copied": "Disalin",
-    "copyFail": "Salin gagal"
+    "copyFail": "Salin gagal",
+    "viewCode": "Lihat Kode SDK / cURL",
+    "viewCodeShort": "Kode",
+    "temperature": "Temperatur",
+    "maxTokens": "Maks Token",
+    "legacySessionOpts": "Opsi Sesi & Kebijakan Lanjutan"
   },
   "status": {
     "success": "berhasil",
@@ -396,7 +415,18 @@
     "authOtp": "Sesi OTP",
     "encryption": "Enkripsi",
     "ready": "Siap",
-    "notReady": "Belum siap"
+    "notReady": "Belum siap",
+    "launchpadTitle": "Panduan Mulai Cepat · Siap dalam 3 Langkah",
+    "launchpadSub": "Verifikasi runtime, unduh model, dan hubungkan aplikasi Anda",
+    "stepInstall": "Periksa Runtime",
+    "step1Title": "Runtime Inferensi Lokal",
+    "step1Desc": "Instal llama.cpp atau Apple MLX sekali klik",
+    "step2Title": "Unduh & Muat Model Awal",
+    "step2Desc": "Pilih model yang sesuai dengan memori perangkat Anda",
+    "step3Title": "Uji Studio & Hubungkan SDK",
+    "step3Desc": "Uji di Chat atau salin konfigurasi OpenAI / Cursor",
+    "traffic24h": "Tren Trafik & Latensi 24 Jam",
+    "avgLatency": "Rata-rata Latensi"
   },
   "chats": {
     "title": "Riwayat chat",
@@ -491,7 +521,11 @@
     "modelsCount": "{n} model",
     "modelsExtra": "Id model tambahan",
     "modelsExtraHint": "Satu id model per baris untuk id yang tidak tercantum di atas.",
-    "modelsPlaceholder": "org/repo:Q4_K_M"
+    "modelsPlaceholder": "org/repo:Q4_K_M",
+    "quickConnectTitle": "Koneksi Cepat & Cuplikan SDK",
+    "quickConnectBtn": "Koneksi Cepat",
+    "connectShort": "SDK",
+    "copiedNewKey": "Kunci API baru disalin ke papan klip"
   },
   "docs": {
     "title": "Dokumen",
@@ -705,7 +739,7 @@
   "catalog": {
     "title": "Katalog",
     "intro": "Cari dan unduh model dari Hugging Face, lalu muat GGUF lokal ke llama-server.",
-    "tabPacks": "Paket terkurasi",
+    "tabPacks": "Paket Pilihan",
     "tabLocal": "Model lokal",
     "tabHub": "Hugging Face",
     "kpiLoaded": "Dimuat",
@@ -782,8 +816,12 @@
       "image": "Gambar",
       "video": "Video",
       "tts": "Ucapan",
-      "stt": "Transkripsi"
-    }
+      "stt": "Transkripsi",
+      "embedding": "Embedding"
+    },
+    "fitOk": "Cocok",
+    "fitTight": "Ketat",
+    "fitExceeds": "Melebihi Batas"
   },
   "runtimes": {
     "title": "Runtime",
@@ -1355,7 +1393,10 @@
     "ipLabel": "IP",
     "uaLabel": "UA",
     "httpStatus": "HTTP",
-    "appVersion": "v{v}"
+    "appVersion": "v{v}",
+    "copy": "Salin",
+    "copied": "Disalin ke papan klip",
+    "saved": "Berhasil disimpan"
   },
   "errors": {
     "unauthorized": "Kredensial tidak valid atau hilang. Silakan masuk lagi.",

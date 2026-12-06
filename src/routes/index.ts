@@ -13,6 +13,7 @@ import mediaAssetsRoutes from './v1/media-assets.routes';
 import filesRoutes from './v1/files.routes';
 import videosRoutes from './v1/videos.routes';
 import audioRoutes from './v1/audio.routes';
+import embeddingsRoutes from './v1/embeddings.routes';
 
 const router = Router();
 
@@ -40,5 +41,7 @@ router.use('/v1/files', filesRoutes);
 router.use('/v1/videos', videosRoutes);
 /** OpenAI Audio (TTS/STT) — feature audioApi + provider env */
 router.use('/v1/audio', audioRoutes);
+/** OpenAI Embeddings compatibility */
+router.use('/v1/embeddings', embeddingsRoutes);
 
 export default router;
