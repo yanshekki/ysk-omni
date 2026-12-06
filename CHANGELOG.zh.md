@@ -4,6 +4,28 @@
 
 條目來自 git 歷史、標籤與 GitHub Release。
 
+## 1.0.11 — 2026-12-06
+
+### 安全
+
+- Admin 內嵌的 DOMPurify 由 **3.5.0** 升到 **3.5.1**（`public/admin/vendor/purify.min.js`，官方 3.5.1 壓縮檔）。3.5.1（2026-12-02）是錯誤修正／加固修補，不是新的 GHSA。修正：`WHOLE_DOCUMENT` 丟掉只含文字與註解的 `body`；對禁止或高風險的 `body`／`html` DOM 根呼叫 `sanitize()` 會丟出例外；`html` 被禁止時字串輸入的 `WHOLE_DOCUMENT` 會丟出例外；`RETURN_DOM`／`RETURN_DOM_FRAGMENT` 的 TypeScript 回傳型別補上 `null`；`IN_PLACE` 對 `<selectedcontent>` 的加固。行為變更：禁止的 `body`／`html` DOM 根不再丟出例外（改回傳消毒內容，與字串輸入相同）；HTML 命名空間以外名為 `BODY`／`HTML` 的 DOM 節點不再當作 walk root；`RETURN_DOM` 呼叫端可能需要做 null 檢查。對話 markdown 仍對 marked 產出的**字串** HTML 用 `USE_PROFILES: { html: true }` 消毒 — 不用 `WHOLE_DOCUMENT`、`RETURN_DOM`、`RETURN_DOM_FRAGMENT`、`SAFE_FOR_TEMPLATES`、`IN_PLACE`、hook 或 `CUSTOM_ELEMENT_HANDLING`。GHSA-hrxw-jjj6-2g2j（CVE-2026-144292，GitHub Advisory 於 2026-12-03 列為高）仍由 3.5.0 起修補。DOMPurify 4 暫不升級。
+- 生產主機應使用 Node ≥22.23.5、≥24.22.3 或 ≥26.13.1。截至 2026-12-06，各線上的現行版本是 22.23.5、24.23.0 與 26.14.0。24.23.0 與 26.14.0（2026-11-30）是 LTS 功能版本，不是安全版本。2026-11-11 之後沒有更新的 22／24／26 安全版本。套件 `engines` 維持 `>=20`。CI 仍用 Node 24。
+- 以 `overrides` 釘死傳遞依賴 `cross-spawn` **7.1.2**（lockfile 原為 7.0.6）。GHSA-ghv9-86vm-4v8m／CVE-2026-137199（危急）：在 Windows 上啟動 batch 檔時的命令注入（7.1.0 已修）。GHSA-m6qr-m48x-3xhh（npm audit 列為高）：雙引號前反斜線造成參數注入（7.1.0 已修）。GHSA-w3gc-668g-rf8f（高）：命令不是單純程式名稱或路徑時的命令注入（7.1.1 已修）。7.1.2 也修復 PATH 上找到的 batch 檔的 `%~dp0`。只影響 Windows 的 `cmd.exe` 跳脫。來自 `execa` 5.1.1（閘道啟動行程）、`eslint` 與 `glob`／`foreground-child`。不採用 `cross-spawn` 8。
+
+### 依賴升級
+
+- 將 package.json 下限對齊 lockfile 已解析版本（與 GCtoAC 1.7.12 一致）：`dotenv` ^16.4.7 → ^16.6.1、`express-rate-limit` ^7.5.0 → ^7.5.1、`helmet` ^8.0.0 → ^8.3.0、`pino` ^9.6.0 → ^9.14.0、`pino-http` ^10.4.0 → ^10.5.0、`@types/express` ^4.17.21 → ^4.17.25。已解析版本不變。
+- 傳遞依賴 `cross-spawn` override **7.0.6 → 7.1.2**。其餘直接依賴在 lockfile 已是主版本內的最新版，沒有改動。
+
+### 內部／CI
+
+- 將套件版本升至 1.0.11、更新 Admin fixtures，並重建 Admin bundle，讓側欄顯示 v1.0.11。
+- 維運文件（英文與中文）於 2026-12-06 再核對 Node 現行版本：22.23.5、24.23.0 與 26.14.0。生產下限維持 ≥22.23.5、≥24.22.3 或 ≥26.13.1。`engines` 與 CI 的 Node 24 不變。
+- Admin DOMPurify 3.5.1 測試：核對官方壓縮檔、`admin/src/pages/chat/deps.ts` 與 `admin/src/full/app.js` 的 `USE_PROFILES: { html: true }` 消毒接線，並確認 Admin 不用 `WHOLE_DOCUMENT`、`RETURN_DOM`、`SAFE_FOR_TEMPLATES`、`IN_PLACE`、hook 或 `CUSTOM_ELEMENT_HANDLING`。
+
+GitHub Release：https://github.com/yanshekki/ysk-omni/releases/tag/v1.0.11
+比較：https://github.com/yanshekki/ysk-omni/compare/v1.0.10...v1.0.11
+
 ## 1.0.10 — 2026-11-29
 
 ### 安全

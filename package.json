@@ -1,6 +1,6 @@
 {
   "name": "ysk-omni",
-  "version": "1.0.10",
+  "version": "1.0.11",
   "description": "YSK Omni — local models behind an OpenAI-compatible gateway, with Admin panel and CLI",
   "keywords": [
     "openai",
@@ -77,21 +77,21 @@
     "@prisma/client": "6.19.3",
     "commander": "^13.1.0",
     "cors": "^2.8.6",
-    "dotenv": "^16.4.7",
+    "dotenv": "^16.6.1",
     "execa": "5.1.1",
     "express": "^4.22.3",
-    "express-rate-limit": "^7.5.0",
-    "helmet": "^8.0.0",
+    "express-rate-limit": "^7.5.1",
+    "helmet": "^8.3.0",
     "multer": "^2.5.0",
-    "pino": "^9.6.0",
-    "pino-http": "^10.4.0",
+    "pino": "^9.14.0",
+    "pino-http": "^10.5.0",
     "prisma": "6.19.3",
     "zod": "^3.24.2"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
     "@types/cors": "^2.8.19",
-    "@types/express": "^4.17.21",
+    "@types/express": "^4.17.25",
     "@types/multer": "^2.3.0",
     "@types/node": "^22.20.7",
     "@vitest/coverage-v8": "^3.0.9",
@@ -109,6 +109,7 @@
   },
   "overrides": {
     "body-parser": "1.20.9",
-    "qs": "6.17.1"
+    "qs": "6.17.1",
+    "cross-spawn": "7.1.2"
   }
 }

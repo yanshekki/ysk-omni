@@ -4,6 +4,28 @@ Newest first. Every version from 1.0.0 is grouped by category. `README.md` shows
 
 Entries come from git history, tags, and GitHub Releases.
 
+## 1.0.11 — 2026-12-06
+
+### Security
+
+- Vendor Admin DOMPurify **3.5.0 → 3.5.1** (`public/admin/vendor/purify.min.js`, official minified 3.5.1 build). 3.5.1 (2026-12-02) is a bugfix/hardening patch, not a new GHSA. Fixes: `WHOLE_DOCUMENT` dropping a `body` that held only text and a comment; `sanitize()` throwing for forbidden or risky `body`/`html` DOM roots; `WHOLE_DOCUMENT` throwing for string input when `html` is forbidden; `RETURN_DOM` / `RETURN_DOM_FRAGMENT` TypeScript return types including `null`; `IN_PLACE` hardening with `<selectedcontent>`. Behavioral notes: a forbidden `body`/`html` DOM root no longer throws (returns sanitized content, as for string input); a DOM node named `BODY`/`HTML` outside the HTML namespace is no longer used as walk root; `RETURN_DOM` callers may need a null check. Admin chat markdown still sanitizes **string** HTML from marked with `USE_PROFILES: { html: true }` — not `WHOLE_DOCUMENT`, `RETURN_DOM`, `RETURN_DOM_FRAGMENT`, `SAFE_FOR_TEMPLATES`, `IN_PLACE`, hooks, or `CUSTOM_ELEMENT_HANDLING`. GHSA-hrxw-jjj6-2g2j (CVE-2026-144292, GitHub Advisory High as of 2026-12-03) remains patched since 3.5.0. DOMPurify 4 is held.
+- Production hosts should run Node ≥22.23.5, ≥24.22.3, or ≥26.13.1. As of 2026-12-06 current builds are 22.23.5, 24.23.0, and 26.14.0. 24.23.0 and 26.14.0 (2026-11-30) are LTS feature releases, not security. No newer 22/24/26 security release after 2026-11-11. Package `engines` stay `>=20`. CI stays on Node 24.
+- Pin transitive `cross-spawn` at **7.1.2** via `overrides` (lockfile was 7.0.6). GHSA-ghv9-86vm-4v8m / CVE-2026-137199 (Critical): Windows command injection when spawning batch files (patched in 7.1.0). GHSA-m6qr-m48x-3xhh (High in npm audit): argument injection via backslashes before a double quote (patched in 7.1.0). GHSA-w3gc-668g-rf8f (High): command injection when the command is not a plain program name or path (patched in 7.1.1). 7.1.2 also restores `%~dp0` for batch files found on PATH. Windows-only `cmd.exe` escaping. Comes in through `execa` 5.1.1 (gateway spawn), `eslint`, and `glob`/`foreground-child`. `cross-spawn` 8 is not taken.
+
+### Dependency upgrades
+
+- Raise package.json floors to lockfile-resolved versions (matching GCtoAC 1.7.12): `dotenv` ^16.4.7 → ^16.6.1, `express-rate-limit` ^7.5.0 → ^7.5.1, `helmet` ^8.0.0 → ^8.3.0, `pino` ^9.6.0 → ^9.14.0, `pino-http` ^10.4.0 → ^10.5.0, `@types/express` ^4.17.21 → ^4.17.25. Resolved versions unchanged.
+- Transitive `cross-spawn` override **7.0.6 → 7.1.2**. Other direct dependencies were already at the latest within-major version in the lockfile and were not changed.
+
+### Internal/CI
+
+- Bump the package version to 1.0.11, update Admin fixtures, and rebuild the Admin bundle so the sidebar shows v1.0.11.
+- Operations docs (English and 中文) re-check the Node current builds as of 2026-12-06: 22.23.5, 24.23.0, and 26.14.0. Production floor stays ≥22.23.5, ≥24.22.3, or ≥26.13.1. `engines` and CI Node 24 are unchanged.
+- Admin DOMPurify 3.5.1 tests: official minified build identity, Admin `USE_PROFILES: { html: true }` sanitizer wiring on `admin/src/pages/chat/deps.ts` and `admin/src/full/app.js`, and confirmation that Admin does not use `WHOLE_DOCUMENT`, `RETURN_DOM`, `SAFE_FOR_TEMPLATES`, `IN_PLACE`, hooks, or `CUSTOM_ELEMENT_HANDLING`.
+
+GitHub Release: https://github.com/yanshekki/ysk-omni/releases/tag/v1.0.11
+Compare: https://github.com/yanshekki/ysk-omni/compare/v1.0.10...v1.0.11
+
 ## 1.0.10 — 2026-11-29
 
 ### Security
