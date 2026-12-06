@@ -7,7 +7,7 @@
 
 **語言：** [English](./README.md) · 中文
 
-本機 Hugging Face 模型，前面一層 OpenAI 相容 HTTP 閘道。文字：llama-server／vLLM／echo。圖像、語音、轉錄、影片：獨立 worker。
+本機 Hugging Face 模型，前面一層 OpenAI 及 Anthropic 相容 HTTP 閘道。文字與向量嵌入：llama-server／Apple MLX／vLLM／Ollama／echo。圖像、語音、轉錄、影片：獨立 worker。
 
 | | |
 |--|--|
@@ -33,6 +33,27 @@ curl -sS http://127.0.0.1:3850/v1/models \
 完整 CLI、API、Admin、目錄、執行環境、金鑰與維運：**[文件](./docs/zh/README.md)**。
 
 ## 更新日誌
+
+### 1.1.0 — 2026-12-06
+
+### 新功能
+
+- **OpenAI 相容向量嵌入端點（`POST /v1/embeddings`）：** 支援 `echo`（正規化確定性向量，方便免權重測試 RAG 管線）、本機 GGUF（`llama-server --embeddings`）、Apple MLX、`OMNI_EMBEDDINGS_URL` 及 `ollama/*` 轉發，並強制檢查 API 金鑰的可用模型清單。
+- **打通 Apple MLX 與 Ollama 推理引擎：** `EngineManager` 與目錄 **Load** 正式支援在 Apple Silicon 原生啟動 `mlx_lm.server`（`mlx-community/*`）以及橋接本機 Ollama 模型（`ollama/*`），與 `llama-server`、`vLLM` 並行運作。
+- **取樣與工具參數完整透傳：** `/v1/chat/completions` 現會將 `temperature`、`top_p`、`max_tokens`、`stop`、`tools`、`tool_choice` 與 `response_format` 轉交本機引擎，並支援 `OMNI_LLAMA_CTX_SIZE`、`OMNI_LLAMA_FLASH_ATTN` 與 `OMNI_LLAMA_EMBEDDINGS` 設定。
+- **自動硬體記憶體探測（`hardwareService`）：** 未設定 `OMNI_VRAM_MB` 時自動偵測 Apple Silicon 統一記憶體（`sysctl`）、NVIDIA CUDA 顯存（`nvidia-smi`）或系統記憶體以計算安全預算，並為每個模型評估硬體適配等級（流暢運行／記憶體緊湊／超出預算）。
+- **24 小時流量與延遲時間序列統計：** `/admin/api/stats` 新增過去 24 小時逐時成功／失敗請求量、平均延遲與 P95 延遲，並記錄串流對話的真實 `durationMs`。
+
+### Admin UX/UI 2.0
+
+- **YSK 設計系統 2.0 與深淺雙主題：** 支援 **淺色**、**Obsidian 深色**與**跟隨系統**即時無閃爍切換；改用離線優先本機字體堆疊（移除外網 Google Fonts 阻塞載入），所有數據與表格啟用 `tabular-nums` 等寬數字對齊。
+- **持久無閃爍導航殼層與語意分組：** 將 18 個頁面重組為四大分組（**工作台**、**模型與算力**、**存取與治理**、**系統維運**），全面換上統一 `1.8px` 線條向量 SVG 圖示，並於頂部常駐即時算力狀態列（載入模型、VRAM 水位與佇列健康度）。
+- **`⌘K`／`Ctrl+K` 全局指令面板與 Toast 通知：** 隨時模糊搜尋跳頁、切換主題或一鍵複製 `/v1` 基底網址，搭配非阻斷式右上／右下疊加 Toast 通知。
+- **四大核心工作區升級：** 儀表板新增三步**快速啟動引導台**、純 SVG 環形指標與 24 小時流量／延遲面積圖；對話操場新增 `</> 程式碼` 匯出、取樣溫度／最大 Token 控制與 `<think>` 思維鏈摺疊卡；目錄補回**精選推薦包**分頁、新增向量嵌入模態篩選與**硬體適配燈號**；API 金鑰新增**接入指南（SDK）**一鍵複製 cURL／TypeScript／Python／Anthropic／Cursor／Open WebUI 設定片段；全數 11 種語言同步補齊 42 個新詞條。
+
+### 內部／CI
+
+- 將套件版本升至 1.1.0、更新中英文文件與 Admin fixtures、新增設計系統 2.0／硬體探測／`/v1/embeddings` 單元測試，並重建 Admin bundle，讓側欄顯示 v1.1.0。
 
 ### 1.0.11 — 2026-12-06
 
@@ -70,21 +91,6 @@ curl -sS http://127.0.0.1:3850/v1/models \
 - 將套件版本升至 1.0.10、更新 Admin fixtures，並重建 Admin bundle，讓側欄顯示 v1.0.10。
 - 維運文件（英文與中文）於 2026-11-29 再核對 Node 現行版本：仍是 22.23.5、24.22.3 與 26.13.1。生產下限維持 ≥22.23.5、≥24.22.3 或 ≥26.13.1。`engines` 與 CI 的 Node 24 不變。
 - 新增 Admin DOMPurify 3.5.0 測試：核對官方壓縮檔、Admin `USE_PROFILES: { html: true }` 消毒接線，並確認 Admin 不用 `SAFE_FOR_TEMPLATES`、`IN_PLACE`、hook 或 `CUSTOM_ELEMENT_HANDLING`。
-
-### 1.0.9 — 2026-11-22
-
-### 修正
-
-- 佇列 worker 停止時排空進行中的工作，並吞掉 Prisma `$disconnect` 之後的寫入，避免測試 teardown 變成未處理拒絕。共用核心（OTP 登入、Admin、佇列、API 金鑰、DDoS）；GCtoAC 應一併移植。
-
-### 依賴升級
-
-- `typescript-eslint` 8.72.2 → 8.73.0，連同對應的 `@typescript-eslint/*`（`consistent-type-imports` 報告位置收窄；新規則 `no-unsafe-class-instance-assignment`；`typescript-estree` 的 `projectService.EXPERIMENTAL_backend` 供 TypeScript 7.1 使用 — 未啟用）。其餘直接依賴在 lockfile 已是主版本內的最新版，沒有改動。
-
-### 內部／CI
-
-- 將套件版本升至 1.0.9、更新 Admin fixtures，並重建 Admin bundle，讓側欄顯示 v1.0.9。
-- 維運文件（英文與中文）於 2026-11-22 再核對 Node 現行版本：仍是 22.23.5、24.22.3 與 26.13.1。生產下限維持 ≥22.23.5、≥24.22.3 或 ≥26.13.1。`engines` 與 CI 的 Node 24 不變。
 
 完整更新日誌：[CHANGELOG.zh.md](./CHANGELOG.zh.md)。
 

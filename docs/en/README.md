@@ -1,6 +1,6 @@
 # YSK Omni documentation
 
-Local Hugging Face weights behind an OpenAI-compatible HTTP gateway. Text runs on llama-server or vLLM. Image, speech, transcription, and video run on separate workers.
+Local Hugging Face weights behind an OpenAI- and Anthropic-compatible HTTP gateway. Text and embeddings run on llama-server, Apple MLX, vLLM, Ollama, or `echo`. Image, speech, transcription, and video run on separate workers.
 
 | | |
 |--|--|

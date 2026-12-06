@@ -1,6 +1,6 @@
 # YSK Omni 文件
 
-本機 Hugging Face 權重，前面一層 OpenAI 相容 HTTP 閘道。文字走 llama-server 或 vLLM。圖像、語音、轉錄、影片走獨立 worker。
+本機 Hugging Face 權重，前面一層 OpenAI 及 Anthropic 相容 HTTP 閘道。文字與向量嵌入走 llama-server、Apple MLX、vLLM、Ollama 或 `echo`。圖像、語音、轉錄、影片走獨立 worker。
 
 | | |
 |--|--|

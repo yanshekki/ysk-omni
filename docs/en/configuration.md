@@ -26,11 +26,18 @@ Default `NODE_ENV` is **production**. Use `development` only for local coding.
 | Variable | Meaning |
 |----------|---------|
 | `OMNI_DEFAULT_MODEL` | Used when the client omits `model` |
+| `OMNI_VRAM_MB` | Memory budget override (MB). Auto-detected from Apple Unified Memory / `nvidia-smi` when unset |
 | `OMNI_LLAMA_SERVER` | Path to `llama-server` |
 | `OMNI_LLAMA_N_GPU_LAYERS` | Default `-1` (all layers). `0` = CPU |
+| `OMNI_LLAMA_CTX_SIZE` | Optional `--ctx-size` passed to `llama-server` |
+| `OMNI_LLAMA_FLASH_ATTN` | `1` = pass `--flash-attn` to `llama-server` |
+| `OMNI_LLAMA_EMBEDDINGS` | `1` = enable `--embeddings` on spawned `llama-server` |
+| `OMNI_MLX_SERVER` | Path override for `mlx_lm.server` (Apple Silicon) |
+| `OMNI_OLLAMA_URL` | Ollama base URL (default `http://127.0.0.1:11434`) |
 | `OMNI_VLLM` | vLLM binary or Python interpreter |
 | `OMNI_VLLM_MODULE` | `1` = `python -m vllm.entrypoints.openai.api_server` |
-| `OMNI_IMAGE_URL` / `OMNI_TTS_URL` / `OMNI_STT_URL` / `OMNI_VIDEO_URL` | OpenAI-shaped workers |
+| `OMNI_EMBEDDINGS_URL` | Optional dedicated OpenAI-shaped `/v1/embeddings` worker |
+| `OMNI_IMAGE_URL` / `OMNI_TTS_URL` / `OMNI_STT_URL` / `OMNI_VIDEO_URL` | OpenAI-shaped media workers |
 | `OMNI_MAX_CONCURRENT` | In-flight chat jobs (also seeds queue concurrency) |
 | `OMNI_TIMEOUT_MS` | Default timeout |
 | `OMNI_SAFE_MODE` | Force every key into safe mode |

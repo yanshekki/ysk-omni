@@ -4,7 +4,7 @@ Base URL: `http://127.0.0.1:3850`. Authenticate with `Authorization: Bearer omni
 
 ## Models
 
-`GET /v1/models` lists ids **this key may use**, with `modality` and `runtime` (`text`, `image`, `video`, `tts`, `stt`). Built-ins include `echo`, `piper/lessac-high`, `tts-1`, `whisper-1`, plus local registry and loaded engines.
+`GET /v1/models` lists ids **this key may use**, with `modality` (`text`, `image`, `video`, `tts`, `stt`, `embedding`) and `runtime` (`llamacpp`, `mlx`, `vllm`, `ollama`, `echo`, `diffusion`, `whisper`, `tts`, `embedding`). Built-ins include `echo`, `piper/lessac-high`, `tts-1`, `whisper-1`, plus local registry and loaded engines.
 
 If the key has an allowlist, the list is that allowlist intersected with the catalog. Empty allowlist = full catalog.
 
@@ -14,11 +14,11 @@ If the key has an allowlist, the list is that allowlist intersected with the cat
 
 | Method | Path | Notes |
 |--------|------|--------|
-| POST | `/v1/chat/completions` | OpenAI chat. Stream with `"stream": true` |
+| POST | `/v1/chat/completions` | OpenAI chat. Stream with `"stream": true`. Forwards `temperature`, `top_p`, `max_tokens`, `stop`, `tools`, `tool_choice`, and `response_format` |
 | POST | `/v1/responses` | OpenAI Responses (text subset) |
 | POST | `/v1/messages` | Anthropic Messages (`x-api-key` also accepted) |
 
-Text engines: loaded GGUF (llama-server), vLLM, or `echo`. Media model ids in chat do not auto-dispatch on this route; use the media endpoints or Admin playground (which routes by catalog runtime).
+Text engines: loaded GGUF (`llama-server`), Apple MLX (`mlx_lm.server`), `vLLM`, `Ollama` (`ollama/<model>`), or `echo`. Media model ids in chat do not auto-dispatch on this route; use the media endpoints or Admin playground (which routes by catalog runtime).
 
 Gateway extension on completions: `omni.sessionId`, `omni.asset_ids` (media). OpenAI SDKs ignore unknown fields.
 
@@ -26,6 +26,22 @@ Gateway extension on completions: `omni.sessionId`, `omni.asset_ids` (media). Op
 {
   "model": "echo",
   "messages": [{ "role": "user", "content": "hello" }]
+}
+```
+
+## Embeddings
+
+| Method | Path | Notes |
+|--------|------|--------|
+| POST | `/v1/embeddings` | OpenAI Embeddings (`input`: string or string[], `encoding_format`: `float` \| `base64`, optional `dimensions`) |
+
+Backed by `llama-server --embeddings` (loaded/local GGUF), Apple MLX, `OMNI_EMBEDDINGS_URL`, Ollama (`ollama/*`), or `echo` (deterministic normalized vector for zero-weight RAG testing). Enforces the key's `allowedModels`.
+
+```json
+{
+  "model": "echo",
+  "input": ["local gateway", "vector search"],
+  "dimensions": 128
 }
 ```
 
@@ -60,7 +76,7 @@ Output format: request `png` / `jpeg` / `mp3` / `wav` / `mp4` as supported; the 
 | Method | Path |
 |--------|------|
 | GET | `/health` |
-| GET | `/ready` | Database + text engine (llama-server on PATH) |
+| GET | `/ready` | Database + text engine (`llama-server` or `mlx_lm.server` on PATH) |
 
 ## Errors
 

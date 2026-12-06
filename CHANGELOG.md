@@ -4,6 +4,30 @@ Newest first. Every version from 1.0.0 is grouped by category. `README.md` shows
 
 Entries come from git history, tags, and GitHub Releases.
 
+## 1.1.0 — 2026-12-06
+
+### Features
+
+- **OpenAI Embeddings endpoint (`POST /v1/embeddings`):** Supports `echo` (deterministic normalized vectors for zero-weight RAG testing), local GGUF via `llama-server --embeddings`, Apple MLX, `OMNI_EMBEDDINGS_URL`, and `ollama/*` forwarding, while enforcing API key `allowedModels`.
+- **Apple MLX & Ollama runtime integration:** `EngineManager` and Catalog **Load** now spawn `mlx_lm.server` natively on Apple Silicon (`mlx-community/*`) and bridge local Ollama models (`ollama/*`) alongside `llama-server` and `vLLM`.
+- **Sampling & tool parameter passthrough:** `/v1/chat/completions` now forwards `temperature`, `top_p`, `max_tokens`, `stop`, `tools`, `tool_choice`, and `response_format` to local engines, plus optional `OMNI_LLAMA_CTX_SIZE`, `OMNI_LLAMA_FLASH_ATTN`, and `OMNI_LLAMA_EMBEDDINGS`.
+- **Automatic hardware profiler (`hardwareService`):** Detects Apple Silicon Unified Memory (`sysctl`), NVIDIA CUDA VRAM (`nvidia-smi`), or host RAM to derive a safe default VRAM budget when `OMNI_VRAM_MB` is unset, and computes per-model Hardware Fit tiers (`comfortable` / `tight` / `exceeds`).
+- **24-hour traffic & latency telemetry:** `/admin/api/stats` aggregates 24 hourly request/error buckets, average latency, and P95 latency, and records streaming chat `durationMs`.
+
+### Admin UX/UI 2.0
+
+- **YSK Design System 2.0 & Dual Theme:** Instant flicker-free switching between **Light**, **Obsidian Dark**, and **System** themes (`data-theme`), offline-first local typography (removing render-blocking external Google Fonts), and `tabular-nums` alignment across all KPIs and tables.
+- **Persistent flicker-free shell & grouped navigation:** Reorganized 18 pages into four semantic groups (**Workspace**, **Models & Compute**, **Access & Governance**, **System & Ops**) with unified `1.8px` stroke vector SVG icons and a sticky telemetry header displaying active model, VRAM meter, and queue health.
+- **Command Palette (`⌘K` / `Ctrl+K`) & Toast stack:** Global keyboard command palette for instant page jumps, theme switching, and copying `/v1` base URLs, paired with non-blocking toast notifications.
+- **Flagship workspace upgrades:** Dashboard 3-step **Quick-Start Launchpad**, SVG donut rings, and pure-SVG 24h traffic/latency area chart; Chat Studio `</> Code` snippet export, `Temperature`/`Max Tokens` controls, and collapsible `<think>` reasoning blocks; Catalog **Curated Packs** tab, `embedding` modality filter, and **Hardware Fit** badges; API Keys **Quick Connect** modal with ready-to-paste cURL, TypeScript, Python, Anthropic, and Cursor / Open WebUI snippets; 42 new strings synced across all 11 Admin locales.
+
+### Internal/CI
+
+- Bump the package version to 1.1.0, update Admin fixtures and documentation (English and 中文), add unit tests for Design System 2.0, hardware profiler, and `/v1/embeddings`, and rebuild the Admin bundle so the sidebar shows v1.1.0.
+
+GitHub Release: https://github.com/yanshekki/ysk-omni/releases/tag/v1.1.0
+Compare: https://github.com/yanshekki/ysk-omni/compare/v1.0.11...v1.1.0
+
 ## 1.0.11 — 2026-12-06
 
 ### Security

@@ -11,10 +11,11 @@ Admin **執行環境**按**主機作業系統**（macOS、Linux、Windows）列�
 ```bash
 ysk-omni runtimes
 ysk-omni runtimes install llamacpp
+ysk-omni runtimes install mlx
 ysk-omni runtimes install ffmpeg
 ysk-omni runtimes uninstall llamacpp
 ```
 
-Runtime id 包括 `llamacpp`、`ffmpeg`、`mlx` 及頁面上列出的其他項目。
+Runtime id 包括 `llamacpp`、`mlx`、`vllm`、`ollama`、`ffmpeg`、`whisper`、`kokoro` 與 `comfy`。
 
-目錄 **Load** 仍需要二進位在 `PATH`（或 `OMNI_LLAMA_SERVER`）。若 `doctor` 報告缺少 llama-server，請先在此安裝。
+目錄 **Load** 與 `/v1/chat/completions` 直接支援 `llamacpp`（`llama-server`）、`mlx`（Apple Silicon 上的 `mlx_lm.server`）、`vllm` 與 `ollama`（`ollama/*` 橋接）。若 `doctor` 報告缺少引擎二進位，請先在此安裝。

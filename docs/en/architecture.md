@@ -1,30 +1,37 @@
 # Architecture
 
 ```text
-Client (OpenAI SDK / curl / Open WebUI)
+Client (OpenAI / Anthropic SDK / Cursor / Open WebUI / curl)
         │  Authorization: Bearer omni_live_…
         ▼
    Express gateway :3850
-   · auth · rate limit · safe/agent · queue · Admin
+   · auth · rate limit · safe/agent · queue · hardware profiler · Admin 2.0
         │
-        ├─ GGUF text     → llama-server (OMNI_LLAMA_SERVER / PATH)
-        ├─ safetensors   → vLLM
-        ├─ echo          → built-in protocol test model
-        ├─ image         → OMNI_IMAGE_URL
-        ├─ TTS / STT     → OMNI_TTS_URL / OMNI_STT_URL
-        └─ video         → OMNI_VIDEO_URL (or a short H.264 fixture)
+        ├─ GGUF text & embeddings → llama-server (OMNI_LLAMA_SERVER / PATH)
+        ├─ Apple Silicon Metal    → mlx_lm.server (OMNI_MLX_SERVER / PATH)
+        ├─ safetensors            → vLLM
+        ├─ Ollama bridge          → ollama/* (OMNI_OLLAMA_URL, default :11434)
+        ├─ echo                   → built-in protocol & embedding test model
+        ├─ image                  → OMNI_IMAGE_URL
+        ├─ TTS / STT              → OMNI_TTS_URL / OMNI_STT_URL
+        └─ video                  → OMNI_VIDEO_URL (or a short H.264 fixture)
 ```
 
 ## Processes
 
 | Process | Role |
 |---------|------|
-| `ysk-omni start` | Gateway, Admin SPA, SQLite, catalog, key policy |
-| `llama-server` | Persistent GGUF chat after **Load** |
-| vLLM | Safetensors chat |
+| `ysk-omni start` | Gateway, Admin SPA, SQLite, hardware profiler, catalog, key policy |
+| `llama-server` | Persistent GGUF chat and `/v1/embeddings` after **Load** |
+| `mlx_lm.server` | Native Apple Silicon Metal chat and embeddings (`mlx` runtime) |
+| vLLM / Ollama | Safetensors chat (`vLLM`) or local Ollama bridge (`ollama/*`) |
 | Media worker | OpenAI-shaped `/v1/images/generations`, `/v1/videos`, `/v1/audio/*` |
 
-The gateway does not spawn an external coding CLI. Text inference is llama-server, vLLM, or `echo`.
+The gateway does not spawn an external coding CLI. Text and embedding inference runs on `llama-server`, `mlx_lm.server`, `vLLM`, `Ollama`, or `echo`.
+
+## Hardware profiler & VRAM budget
+
+When `OMNI_VRAM_MB` is unset, `hardwareService` detects Apple Silicon Unified Memory (`sysctl`), NVIDIA CUDA VRAM (`nvidia-smi`), or host RAM and derives a safe default memory budget automatically.
 
 ## Data
 
@@ -39,6 +46,6 @@ Default home: `~/.ysk-omni`.
 
 Chat bodies are stored with AES-256-GCM.
 
-## Admin
+## Admin 2.0
 
-Vite SPA at `/admin/`, production bundle `public/admin/boot.js` from `admin/src/full/app.js`. Session is an OTP, not a pasted live key.
+Vite SPA at `/admin/`, production bundle `public/admin/boot.js`. Features a persistent flicker-free shell, Light / Obsidian Dark / System themes, offline-first system typography, `⌘K` command palette, live telemetry bar, and 11 locales. Session is a one-time OTP, never a pasted live key.

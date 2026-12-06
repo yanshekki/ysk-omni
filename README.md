@@ -7,7 +7,7 @@
 
 **Language:** English · [中文](./README-ZH.md)
 
-Local Hugging Face models behind an OpenAI-compatible HTTP gateway. Text: llama-server / vLLM / echo. Image, speech, transcription, and video: separate workers.
+Local Hugging Face models behind an OpenAI- and Anthropic-compatible HTTP gateway. Text & embeddings: llama-server / Apple MLX / vLLM / Ollama / echo. Image, speech, transcription, and video: separate workers.
 
 | | |
 |--|--|
@@ -33,6 +33,27 @@ curl -sS http://127.0.0.1:3850/v1/models \
 Full CLI, API, Admin, Catalog, Runtimes, keys, and operations: **[Documentation](./docs/en/README.md)**.
 
 ## Changelog
+
+### 1.1.0 — 2026-12-06
+
+### Features
+
+- **OpenAI Embeddings endpoint (`POST /v1/embeddings`):** Supports `echo` (deterministic normalized vectors for zero-weight RAG testing), local GGUF via `llama-server --embeddings`, Apple MLX, `OMNI_EMBEDDINGS_URL`, and `ollama/*` forwarding, while enforcing API key `allowedModels`.
+- **Apple MLX & Ollama runtime integration:** `EngineManager` and Catalog **Load** now spawn `mlx_lm.server` natively on Apple Silicon (`mlx-community/*`) and bridge local Ollama models (`ollama/*`) alongside `llama-server` and `vLLM`.
+- **Sampling & tool parameter passthrough:** `/v1/chat/completions` now forwards `temperature`, `top_p`, `max_tokens`, `stop`, `tools`, `tool_choice`, and `response_format` to local engines, plus optional `OMNI_LLAMA_CTX_SIZE`, `OMNI_LLAMA_FLASH_ATTN`, and `OMNI_LLAMA_EMBEDDINGS`.
+- **Automatic hardware profiler (`hardwareService`):** Detects Apple Silicon Unified Memory (`sysctl`), NVIDIA CUDA VRAM (`nvidia-smi`), or host RAM to derive a safe default VRAM budget when `OMNI_VRAM_MB` is unset, and computes per-model Hardware Fit tiers (`comfortable` / `tight` / `exceeds`).
+- **24-hour traffic & latency telemetry:** `/admin/api/stats` aggregates 24 hourly request/error buckets, average latency, and P95 latency, and records streaming chat `durationMs`.
+
+### Admin UX/UI 2.0
+
+- **YSK Design System 2.0 & Dual Theme:** Instant flicker-free switching between **Light**, **Obsidian Dark**, and **System** themes (`data-theme`), offline-first local typography (removing render-blocking external Google Fonts), and `tabular-nums` alignment across all KPIs and tables.
+- **Persistent flicker-free shell & grouped navigation:** Reorganized 18 pages into four semantic groups (**Workspace**, **Models & Compute**, **Access & Governance**, **System & Ops**) with unified `1.8px` stroke vector SVG icons and a sticky telemetry header displaying active model, VRAM meter, and queue health.
+- **Command Palette (`⌘K` / `Ctrl+K`) & Toast stack:** Global keyboard command palette for instant page jumps, theme switching, and copying `/v1` base URLs, paired with non-blocking toast notifications.
+- **Flagship workspace upgrades:** Dashboard 3-step **Quick-Start Launchpad**, SVG donut rings, and pure-SVG 24h traffic/latency area chart; Chat Studio `</> Code` snippet export, `Temperature`/`Max Tokens` controls, and collapsible `<think>` reasoning blocks; Catalog **Curated Packs** tab, `embedding` modality filter, and **Hardware Fit** badges; API Keys **Quick Connect** modal with ready-to-paste cURL, TypeScript, Python, Anthropic, and Cursor / Open WebUI snippets; 42 new strings synced across all 11 Admin locales.
+
+### Internal/CI
+
+- Bump the package version to 1.1.0, update Admin fixtures and documentation (English and 中文), add unit tests for Design System 2.0, hardware profiler, and `/v1/embeddings`, and rebuild the Admin bundle so the sidebar shows v1.1.0.
 
 ### 1.0.11 — 2026-12-06
 
@@ -70,21 +91,6 @@ Full CLI, API, Admin, Catalog, Runtimes, keys, and operations: **[Documentation]
 - Bump the package version to 1.0.10, update Admin fixtures, and rebuild the Admin bundle so the sidebar shows v1.0.10.
 - Operations docs (English and 中文) re-check the Node current builds as of 2026-11-29: still 22.23.5, 24.22.3, and 26.13.1. Production floor stays ≥22.23.5, ≥24.22.3, or ≥26.13.1. `engines` and CI Node 24 are unchanged.
 - Admin DOMPurify 3.5.0 tests: official minified build identity, Admin `USE_PROFILES: { html: true }` sanitizer wiring, and confirmation that Admin does not use `SAFE_FOR_TEMPLATES`, `IN_PLACE`, hooks, or `CUSTOM_ELEMENT_HANDLING`.
-
-### 1.0.9 — 2026-11-22
-
-### Fixes
-
-- Drain in-flight chat-queue jobs when the worker stops, and swallow Prisma writes that happen after `$disconnect`, so test teardown does not become an unhandled rejection. Shared-core (OTP login, admin panel, queue, API keys, DDoS); GCtoAC should port.
-
-### Dependency upgrades
-
-- `typescript-eslint` 8.72.2 → 8.73.0, including the matching `@typescript-eslint/*` packages (`consistent-type-imports` narrower report location; new rule `no-unsafe-class-instance-assignment`; `typescript-estree` `projectService.EXPERIMENTAL_backend` for TypeScript 7.1 — not enabled). Other direct dependencies were already at the latest within-major version in the lockfile and were not changed.
-
-### Internal/CI
-
-- Bump the package version to 1.0.9, update Admin fixtures, and rebuild the Admin bundle so the sidebar shows v1.0.9.
-- Operations docs (English and 中文) re-check the Node current builds as of 2026-11-22: still 22.23.5, 24.22.3, and 26.13.1. Production floor stays ≥22.23.5, ≥24.22.3, or ≥26.13.1. `engines` and CI Node 24 are unchanged.
 
 Full changelog: [CHANGELOG.md](./CHANGELOG.md).
 

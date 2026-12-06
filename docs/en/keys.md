@@ -1,6 +1,6 @@
 # API keys
 
-Keys are `omni_live_…`. Create in Admin or CLI. The secret is shown once.
+Keys are `omni_live_…`. Create in Admin or CLI. The secret is shown once (and copied automatically in Admin, with a **Quick Connect** modal offering ready-to-paste cURL, TypeScript SDK, Python SDK, Anthropic API, and Cursor / Open WebUI snippets).
 
 ## Role and mode
 
@@ -19,7 +19,7 @@ Admin OTP sessions are unrestricted for models (empty allowlist).
 Stored as JSON on the key. Exact id match (`echo`, `piper/lessac-high`, `org/repo:Q4_K_M`).
 
 - Empty list: no restriction
-- Non-empty: chat, image, video, speech, transcribe, and `GET /v1/models` only accept those ids
+- Non-empty: chat, embeddings, image, video, speech, transcribe, and `GET /v1/models` only accept those ids
 - Miss → **403** `model_not_allowed`
 
 ```bash

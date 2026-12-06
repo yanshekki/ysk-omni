@@ -4,7 +4,7 @@
 
 ## 模型
 
-`GET /v1/models` 列出**此金鑰可用**的 id，並帶 `modality`、`runtime`（`text`、`image`、`video`、`tts`、`stt`）。內建包括 `echo`、`piper/lessac-high`、`tts-1`、`whisper-1`，加上本機登錄與已載入引擎。
+`GET /v1/models` 列出**此金鑰可用**的 id，並帶 `modality`（`text`、`image`、`video`、`tts`、`stt`、`embedding`）與 `runtime`（`llamacpp`、`mlx`、`vllm`、`ollama`、`echo`、`diffusion`、`whisper`、`tts`、`embedding`）。內建包括 `echo`、`piper/lessac-high`、`tts-1`、`whisper-1`，加上本機登錄與已載入引擎。
 
 金鑰有可用模型清單時，回傳清單與目錄的交集。空白清單＝全部目錄。
 
@@ -14,11 +14,11 @@
 
 | 方法 | 路徑 | 說明 |
 |------|------|------|
-| POST | `/v1/chat/completions` | OpenAI 對話。串流：`"stream": true` |
+| POST | `/v1/chat/completions` | OpenAI 對話。串流：`"stream": true`。透傳 `temperature`、`top_p`、`max_tokens`、`stop`、`tools`、`tool_choice` 與 `response_format` |
 | POST | `/v1/responses` | OpenAI Responses（文字子集） |
 | POST | `/v1/messages` | Anthropic Messages（亦接受 `x-api-key`） |
 
-文字引擎：已載入 GGUF（llama-server）、vLLM 或 `echo`。在此路由傳入媒體模型 id 不會自動生成媒體；請用媒體端點或 Admin 操場（依目錄 runtime 轉送）。
+文字引擎：已載入 GGUF（`llama-server`）、Apple MLX（`mlx_lm.server`）、`vLLM`、`Ollama`（`ollama/<model>`）或 `echo`。在此路由傳入媒體模型 id 不會自動生成媒體；請用媒體端點或 Admin 操場（依目錄 runtime 轉送）。
 
 完成結果的閘道擴充：`omni.sessionId`、`omni.asset_ids`（媒體）。OpenAI SDK 會忽略未知欄位。
 
@@ -26,6 +26,22 @@
 {
   "model": "echo",
   "messages": [{ "role": "user", "content": "你好" }]
+}
+```
+
+## 向量嵌入（Embeddings）
+
+| 方法 | 路徑 | 說明 |
+|------|------|------|
+| POST | `/v1/embeddings` | OpenAI Embeddings（`input`：字串或字串陣列、`encoding_format`：`float` \| `base64`、可選 `dimensions`） |
+
+支援 `llama-server --embeddings`（本機 GGUF）、Apple MLX、`OMNI_EMBEDDINGS_URL`、Ollama（`ollama/*`）或 `echo`（正規化確定性向量，方便免權重測試 RAG 管線），並強制檢查金鑰的可用模型清單。
+
+```json
+{
+  "model": "echo",
+  "input": ["本機閘道", "向量檢索"],
+  "dimensions": 128
 }
 ```
 
@@ -60,7 +76,7 @@
 | 方法 | 路徑 |
 |------|------|
 | GET | `/health` |
-| GET | `/ready` | 資料庫 + 文字引擎（PATH 上的 llama-server） |
+| GET | `/ready` | 資料庫 + 文字引擎（PATH 上的 `llama-server` 或 `mlx_lm.server`） |
 
 ## 錯誤
 

@@ -11,10 +11,11 @@ Each card with an allowlisted plan has **Install**. The gateway runs Homebrew, p
 ```bash
 ysk-omni runtimes
 ysk-omni runtimes install llamacpp
+ysk-omni runtimes install mlx
 ysk-omni runtimes install ffmpeg
 ysk-omni runtimes uninstall llamacpp
 ```
 
-Runtime ids include `llamacpp`, `ffmpeg`, `mlx`, and others shown on the page.
+Runtime ids include `llamacpp`, `mlx`, `vllm`, `ollama`, `ffmpeg`, `whisper`, `kokoro`, and `comfy`.
 
-Catalog **Load** still needs the binary on `PATH` (or `OMNI_LLAMA_SERVER`). Install here first if `doctor` reports llama-server missing.
+Catalog **Load** and `/v1/chat/completions` directly support `llamacpp` (`llama-server`), `mlx` (`mlx_lm.server` on Apple Silicon), `vllm`, and `ollama` (`ollama/*` bridge). Install here first if `doctor` reports a missing engine binary.

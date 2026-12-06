@@ -1,6 +1,6 @@
 # API 金鑰
 
-金鑰格式為 `omni_live_…`。在 Admin 或 CLI 建立。密鑰只顯示一次。
+金鑰格式為 `omni_live_…`。在 Admin 或 CLI 建立。密鑰只顯示一次（Admin 建立後會自動複製，並提供 **接入指南（SDK）** 彈窗，一鍵複製 cURL、TypeScript SDK、Python SDK、Anthropic API 與 Cursor／Open WebUI 設定片段）。
 
 ## 角色與模式
 
@@ -19,7 +19,7 @@ Admin OTP 工作階段對模型沒有限制（空白清單）。
 以 JSON 存在金鑰上。完整 id 比對（`echo`、`piper/lessac-high`、`org/repo:Q4_K_M`）。
 
 - 空白清單：不限制
-- 非空：對話、圖像、影片、語音、轉錄、`GET /v1/models` 只准清單內 id
+- 非空：對話、向量嵌入、圖像、影片、語音、轉錄、`GET /v1/models` 只准清單內 id
 - 不在清單 → **403** `model_not_allowed`
 
 ```bash
