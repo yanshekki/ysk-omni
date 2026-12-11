@@ -1,7 +1,7 @@
 {
   "object": "admin.system",
   "data": {
-    "version": "1.1.0",
+    "version": "1.1.1",
     "node": "v20"
   }
 }
