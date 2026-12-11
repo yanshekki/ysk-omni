@@ -31,6 +31,7 @@ describe('L3 login.page', () => {
     const input = app.querySelector('#login-key') as HTMLInputElement;
     const btn = app.querySelector('#btn-login') as HTMLButtonElement;
     expect(input && btn).toBeTruthy();
+    expect(app.querySelector('footer.site-footer')).toBeTruthy();
     input.value = 'ABCD-EFGH';
     btn.click();
     // allow async handler

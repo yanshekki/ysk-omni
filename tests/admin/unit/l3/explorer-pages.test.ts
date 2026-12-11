@@ -57,5 +57,7 @@ describe('L3 explorer pages', () => {
       ],
     });
     expect(app.innerHTML.length).toBeGreaterThan(50);
+    expect(app.querySelector('#chat-input')).toBeTruthy();
+    expect(app.querySelector('footer.site-footer')).toBeTruthy();
   });
 });

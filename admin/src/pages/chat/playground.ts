@@ -32,6 +32,11 @@ import {
   formatChatMarkdown,
   copyTextToClipboard,
 } from './deps';
+import {
+  snapshotThoughtScroll,
+  restoreThoughtScroll,
+  bindThoughtFollow,
+} from '../../lib/chat-reasoning-scroll';
 
 // Compatibility shims for legacy code shape
 const state = {
@@ -84,6 +89,8 @@ let chatPendingDocs = [];
 let chatCompressing = false;
 /** How many older messages are folded (render window) */
 let chatRenderSkip = 0;
+/** Follow newest thinking unless the user scrolled the pane up. */
+let chatThoughtFollow = true;
 /** @type {Map<string, string>} */
 const chatMdCache = new Map();
 
@@ -1082,6 +1089,7 @@ function mdCacheKey(idx, content) {
 function renderChatBubbles() {
   const box = document.getElementById('chat-messages');
   if (!box) return;
+  const thoughtSnap = snapshotThoughtScroll(box, chatThoughtFollow);
   const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 120;
   const streaming = chatMessages.some((m) => m.streaming);
 
@@ -1192,6 +1200,10 @@ function renderChatBubbles() {
   if (nearBottom || streaming) {
     box.scrollTop = box.scrollHeight;
   }
+  chatThoughtFollow = restoreThoughtScroll(box, thoughtSnap);
+  bindThoughtFollow(box, (follow) => {
+    chatThoughtFollow = follow;
+  });
   updateChatCompressButton();
 
   document.getElementById('chat-load-older')?.addEventListener('click', () => {
@@ -2085,6 +2097,7 @@ async function sendChatMessage() {
     reasoning: '',
     streaming: true,
   };
+  chatThoughtFollow = true;
   chatMessages.push(assistant);
   // Keep viewport on newest messages for long threads
   const maxSkip = Math.max(0, chatMessages.length - CHAT_RENDER_WINDOW);
