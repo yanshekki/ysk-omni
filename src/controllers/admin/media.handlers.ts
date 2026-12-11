@@ -17,6 +17,12 @@ import { mediaJobsService } from '../../services/media/media-jobs.service';
 import { mediaOrchestratorService } from '../../services/media/media-orchestrator.service';
 import { mediaStoreService } from '../../services/media/media-store.service';
 import {
+  inspectTinyMediaWorker,
+  mediaRuntimeFromProcess,
+  startTinyMediaWorker,
+  stopTinyMediaWorker,
+} from '../../services/media/tiny-media-worker.service';
+import {
   synthesizeSpeech,
   transcribeAudio,
 } from '../../services/media/audio-worker';
@@ -606,6 +612,75 @@ export const adminMediaHandlers = {
       object: 'admin.media.transcribe',
       data: { text, asset_id: stored.id },
     });
+  }),
+
+  workerStatus: asyncHandler(async (_req: Request, res: Response) => {
+    const { paths, env } = mediaRuntimeFromProcess();
+    const data = await inspectTinyMediaWorker(paths, env);
+    res.json({ object: 'admin.media.worker', data });
+  }),
+
+  workerStart: asyncHandler(async (req: Request, res: Response) => {
+    if (!req.apiKey) throw ExceptionFactory.unauthorized();
+    const { paths, env } = mediaRuntimeFromProcess();
+    const result = await startTinyMediaWorker(paths, env);
+    await auditService.log({
+      apiKeyId: req.apiKey.id,
+      action: AUDIT_ACTIONS.MEDIA_WORKER_START,
+      resource: 'media_worker',
+      resourceId: String(result.status.port),
+      meta: { code: result.code, runner: result.runner, ok: result.ok },
+      ip: requestIp(req),
+    });
+    if (!result.ok) {
+      if (result.code === 'port_conflict') {
+        throw ExceptionFactory.mediaProviderUnavailable(result.message, {
+          reason: 'port_conflict',
+          port: result.status.port,
+          pids: result.status.pids,
+        });
+      }
+      if (result.code === 'venv_missing') {
+        throw ExceptionFactory.validation(result.message, {
+          reason: 'venv_missing',
+          venv: result.status.venv.path,
+          hint: result.status.venv.hint,
+        });
+      }
+      throw ExceptionFactory.mediaProviderUnavailable(result.message, {
+        reason: result.code,
+        port: result.status.port,
+      });
+    }
+    res.json({ object: 'admin.media.worker.start', data: result });
+  }),
+
+  workerStop: asyncHandler(async (req: Request, res: Response) => {
+    if (!req.apiKey) throw ExceptionFactory.unauthorized();
+    const { paths, env } = mediaRuntimeFromProcess();
+    const result = await stopTinyMediaWorker(paths, env);
+    await auditService.log({
+      apiKeyId: req.apiKey.id,
+      action: AUDIT_ACTIONS.MEDIA_WORKER_STOP,
+      resource: 'media_worker',
+      resourceId: String(result.status.port),
+      meta: { code: result.code, ok: result.ok },
+      ip: requestIp(req),
+    });
+    if (!result.ok) {
+      if (result.code === 'port_conflict') {
+        throw ExceptionFactory.mediaProviderUnavailable(result.message, {
+          reason: 'port_conflict',
+          port: result.status.port,
+          pids: result.status.pids,
+        });
+      }
+      throw ExceptionFactory.mediaProviderUnavailable(result.message, {
+        reason: result.code,
+        port: result.status.port,
+      });
+    }
+    res.json({ object: 'admin.media.worker.stop', data: result });
   }),
 };
 

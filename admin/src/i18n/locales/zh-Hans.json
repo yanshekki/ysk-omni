@@ -983,7 +983,30 @@
     "libraryFormats": "仅图像（PNG、JPEG、WebP、GIF 等）",
     "libraryEmpty": "没有符合的档案",
     "librarySelect": "使用所选",
-    "libraryLoadFail": "无法载入档案库"
+    "libraryLoadFail": "无法载入档案库",
+    "workerTitle": "小型媒体 worker",
+    "workerHint": "图像、语音与影片生成需要此本机 worker（127.0.0.1）。不会随闸道一并启动，以免文字模型占用太多记忆体。",
+    "workerRunning": "运行中",
+    "workerStopped": "未运行",
+    "workerForeign": "连接埠被其他行程占用",
+    "workerStart": "启动 worker",
+    "workerStop": "停止 worker",
+    "workerStarting": "启动中…",
+    "workerStopping": "停止中…",
+    "workerVenvMissing": "缺少 Python venv。请先建立（不会自动安装 torch）：",
+    "workerVenvCmd": "python3.12 -m venv {venv} && {venv}/bin/pip install faster-whisper piper-tts pillow",
+    "workerWeightsMissing": "找不到本机 diffusion 权重。第一次真正生成图像时，可能会下载 stabilityai/sdxl-turbo。",
+    "workerWeightsReady": "本机 diffusion 权重：{path}",
+    "workerPortLine": "连接埠 {port}（{url}）",
+    "workerOurs": "这是 YSK Omni 小型媒体 worker。",
+    "workerNotOurs": "有程式在听连接埠，但不是 YSK Omni 小型媒体 worker。不会停止该行程。",
+    "workerUnreachableBanner": "媒体 worker 未运行。请在此页启动。",
+    "workerPm2Managed": "由 PM2 以 ysk-omni-media 管理",
+    "workerDetachedManaged": "以独立行程管理",
+    "workerStarted": "媒体 worker 已启动",
+    "workerStoppedOk": "媒体 worker 已停止",
+    "workerAlready": "媒体 worker 已在运行",
+    "workerConflictDetail": "连接埠 {port} 已被占用（pid {pids}）。不会结束其他行程。"
   },
   "usage": {
     "title": "用量与防滥用",
@@ -1435,7 +1458,10 @@
       "source_must_be_image": "编辑或生成影片时，来源必须为图像。",
       "no_image_in_sandbox": "生成已结束，但未找到图像档。这不是 imagesApi 或 API 金钥问题。",
       "no_video_in_sandbox": "生成已结束，但未找到影片档。",
-      "provider_no_edit": "目前媒体提供者不支援图像编辑。"
+      "provider_no_edit": "目前媒体提供者不支援图像编辑。",
+      "worker_not_running": "媒体 worker 未运行。请在此页启动，或执行：ysk-omni media start",
+      "port_conflict": "媒体连接埠被其他行程占用，没有停止该行程。",
+      "venv_missing": "缺少 tiny-media 的 Python venv。不会自动安装 torch。请使用本页显示的建立指令。"
     }
   }
 }

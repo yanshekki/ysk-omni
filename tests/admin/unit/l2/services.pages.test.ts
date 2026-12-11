@@ -170,6 +170,11 @@ describe('admin page services → HTTP contracts', () => {
         method: 'GET',
         body: { data: [{ id: 'j1', status: 'completed', created_at: '' }] },
       },
+      {
+        match: /\/media\/worker(\/|$|\?)/,
+        method: 'GET',
+        body: { object: 'admin.media.worker', data: { port: 3870, ours: false } },
+      },
     ]);
     const { mediaService } = await import(
       '../../../../admin/src/services/media.service'
@@ -178,10 +183,12 @@ describe('admin page services → HTTP contracts', () => {
     expect(assets.data).toHaveLength(1);
     const jobs = await mediaService.listJobs({ limit: 30 });
     expect(jobs.data).toHaveLength(1);
+    await mediaService.workerStatus();
     await mediaService.remove('m1');
     const urls = allFetchUrls(fetchMock);
     expect(urls.some((u) => u.includes('/media/assets?') && u.includes('kind=image'))).toBe(true);
     expect(urls.some((u) => u.includes('/media/jobs?limit=30'))).toBe(true);
+    expect(urls.some((u) => u.includes('/media/worker'))).toBe(true);
     expect(urls.some((u) => u.includes('/media/assets/m1'))).toBe(true);
   });
 

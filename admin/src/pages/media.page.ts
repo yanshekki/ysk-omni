@@ -1,5 +1,5 @@
 import { appRoot, escapeHtml } from '../lib/dom';
-import { t, tx } from '../i18n';
+import { t, tf, tx } from '../i18n';
 import { mediaService } from '../services/media.service';
 import { bindShell, shell } from '../components/shell';
 import { uiConfirm } from '../lib/confirm';
@@ -10,7 +10,11 @@ import {
   mediaPreviewStageHtml,
 } from '../lib/media-preview';
 import { getState, onErr, patchState } from '../state/store';
-import type { MediaAssetRow, MediaJobRow } from '../types/api/media';
+import type {
+  MediaAssetRow,
+  MediaJobRow,
+  MediaWorkerStatus,
+} from '../types/api/media';
 import type { RenderCtx } from '../router';
 
 let previewObjectUrl: string | null = null;
@@ -117,12 +121,77 @@ function openMediaPreviewModal(meta: {
   }
 }
 
+function workerFromRes(res: unknown): MediaWorkerStatus | null {
+  if (!res || typeof res !== 'object') return null;
+  const rec = res as Record<string, unknown>;
+  const inner = rec.data;
+  const row = (
+    inner && typeof inner === 'object' && !Array.isArray(inner)
+      ? inner
+      : rec
+  ) as MediaWorkerStatus;
+  if (typeof row.port !== 'number') return null;
+  return row;
+}
+
+function workerPanelHtml(worker: MediaWorkerStatus | null): string {
+  const stateLabel = !worker
+    ? escapeHtml(t('media.workerStopped'))
+    : worker.ours
+      ? escapeHtml(t('media.workerRunning'))
+      : worker.conflict
+        ? escapeHtml(t('media.workerForeign'))
+        : escapeHtml(t('media.workerStopped'));
+  const startOff = worker?.ours || worker?.conflict ? 'disabled' : '';
+  const stopOff = worker?.canStop ? '' : 'disabled';
+  const unreachable =
+    worker && !worker.ours && !worker.conflict
+      ? `<div class="error-box" id="media-worker-unreachable">${escapeHtml(t('media.workerUnreachableBanner'))}</div>`
+      : worker?.conflict
+        ? `<div class="error-box warn-box">${escapeHtml(t('media.workerNotOurs'))}</div>`
+        : '';
+  const venvBox =
+    worker && worker.venv && !worker.venv.present
+      ? `<div class="error-box warn-box"><p>${escapeHtml(t('media.workerVenvMissing'))}</p><pre class="pre">${escapeHtml(tf('media.workerVenvCmd', { venv: worker.venv.path }))}</pre></div>`
+      : '';
+  const weights = worker
+    ? worker.weights?.present
+      ? `<p class="muted">${escapeHtml(tf('media.workerWeightsReady', { path: worker.weights.localPath || worker.weights.source }))}</p>`
+      : `<p class="muted">${escapeHtml(t('media.workerWeightsMissing'))}</p>`
+    : '';
+  const portLine = worker
+    ? `<p class="muted">${escapeHtml(tf('media.workerPortLine', { port: String(worker.port), url: worker.url }))}</p>`
+    : '';
+  return `
+    <div class="panel media-worker-panel" id="media-worker-panel">
+      <div class="panel-h">
+        <div class="panel-h-text">
+          <strong>${escapeHtml(t('media.workerTitle'))}</strong>
+          <span class="muted panel-h-sub">${stateLabel}</span>
+        </div>
+        <div class="toolbar">
+          <button type="button" class="btn sm" id="media-worker-start" ${startOff}>${escapeHtml(t('media.workerStart'))}</button>
+          <button type="button" class="btn secondary sm" id="media-worker-stop" ${stopOff}>${escapeHtml(t('media.workerStop'))}</button>
+        </div>
+      </div>
+      <div class="panel-pad">
+        <p class="muted">${escapeHtml(t('media.workerHint'))}</p>
+        ${portLine}
+        ${unreachable}
+        ${venvBox}
+        ${weights}
+      </div>
+    </div>`;
+}
+
 export async function renderMediaPage(ctx: RenderCtx): Promise<void> {
   const kind = getState().mediaKind || '';
-  const [assetsRes, jobsRes] = await Promise.all([
+  const [assetsRes, jobsRes, workerRes] = await Promise.all([
     mediaService.listAssets({ kind: kind || undefined, limit: 50 }),
     mediaService.listJobs({ limit: 30 }).catch(() => ({ data: [], total: 0 })),
+    mediaService.workerStatus().catch(() => null),
   ]);
+  const worker = workerFromRes(workerRes);
   const assets = listRows(assetsRes as ListEnvelope<MediaAssetRow>);
   const jobs = listRows(jobsRes as ListEnvelope<MediaJobRow>);
   const assetsTotal = listTotal(assetsRes as ListEnvelope<MediaAssetRow>, assets);
@@ -182,6 +251,7 @@ export async function renderMediaPage(ctx: RenderCtx): Promise<void> {
       </div>
     </div>
     <p class="page-hint">${escapeHtml(t('media.intro'))}</p>
+    ${workerPanelHtml(worker)}
     <div class="panel">
       <div class="panel-h"><strong>${escapeHtml(t('media.assets'))}</strong>
         <span class="muted">(${assetsTotal})</span>
@@ -217,6 +287,22 @@ export async function renderMediaPage(ctx: RenderCtx): Promise<void> {
 
   document.getElementById('media-refresh')?.addEventListener('click', () => {
     renderMediaPage(ctx).catch(onErr);
+  });
+  document.getElementById('media-worker-start')?.addEventListener('click', async () => {
+    try {
+      await mediaService.startWorker();
+      await renderMediaPage(ctx);
+    } catch (e) {
+      onErr(e);
+    }
+  });
+  document.getElementById('media-worker-stop')?.addEventListener('click', async () => {
+    try {
+      await mediaService.stopWorker();
+      await renderMediaPage(ctx);
+    } catch (e) {
+      onErr(e);
+    }
   });
   document.getElementById('media-kind')?.addEventListener('change', (e) => {
     patchState({

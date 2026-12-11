@@ -28,6 +28,8 @@ ysk-omni logs clear
 
 Admin → PM2 can inspect the same process (`ysk-omni`). Changing port there rewrites config and restarts.
 
+The tiny media worker is separate. If the gateway is under PM2, `ysk-omni media start` registers **ysk-omni-media**. `ysk-omni start` never starts it. `doctor` reports listen / our-worker / weights and does not fail when the worker is simply not running.
+
 ## Reverse proxy
 
 Set `TRUST_PROXY` to the hop count (Cloudflare → nginx → app = `2`). `PROXY_IP_SOURCE` selects how the client IP is read so bans and audit use the real address.

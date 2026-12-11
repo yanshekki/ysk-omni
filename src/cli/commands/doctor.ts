@@ -9,6 +9,8 @@ import { ensureEnvFile, readEnvFile } from '../lib/env-file';
 import { findPidsOnPort } from '../lib/process-mgr';
 import { detectRunner } from '../lib/runner-info';
 import { fail, info, ok, warn } from '../lib/print';
+import { inspectTinyMediaWorker } from '../../services/media/tiny-media-worker.service';
+import { formatTinyMediaStatusLines } from './media';
 
 export async function cmdDoctor(opts: {
   home?: string;
@@ -169,6 +171,25 @@ export async function cmdDoctor(opts: {
         /* ignore */
       }
     }
+  }
+
+  try {
+    const mediaEnv = {
+      ...readEnvFile(paths.envFile),
+      ...process.env,
+    };
+    const media = await inspectTinyMediaWorker(paths, mediaEnv);
+    for (const line of formatTinyMediaStatusLines(media)) {
+      if (line.includes('port conflict')) warn(line);
+      else info(line);
+    }
+    if (!media.ours) {
+      info('  Start when needed: ysk-omni media start  (not started by ysk-omni start)');
+    }
+  } catch (err) {
+    warn(
+      `Could not inspect media worker: ${err instanceof Error ? err.message : String(err)}`,
+    );
   }
 
   const serverJs = path.join(paths.packageRoot, 'dist', 'server.js');

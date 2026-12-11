@@ -983,7 +983,30 @@
     "libraryFormats": "केवल छवियाँ (PNG, JPEG, WebP, GIF, …)",
     "libraryEmpty": "कोई मेल खाती फ़ाइलें नहीं",
     "librarySelect": "चयनित का उपयोग करें",
-    "libraryLoadFail": "लाइब्रेरी लोड नहीं हुई"
+    "libraryLoadFail": "लाइब्रेरी लोड नहीं हुई",
+    "workerTitle": "छोटा मीडिया वर्कर",
+    "workerHint": "छवि, वाणी और वीडियो बनाने के लिए 127.0.0.1 पर यह स्थानीय वर्कर चाहिए। यह गेटवे के साथ शुरू नहीं होता, ताकि टेक्स्ट मॉडल मेमोरी रख सके।",
+    "workerRunning": "चल रहा है",
+    "workerStopped": "चल नहीं रहा",
+    "workerForeign": "पोर्ट दूसरे प्रोसेस के पास है",
+    "workerStart": "वर्कर शुरू करें",
+    "workerStop": "वर्कर रोकें",
+    "workerStarting": "शुरू हो रहा है…",
+    "workerStopping": "रुक रहा है…",
+    "workerVenvMissing": "Python venv मौजूद नहीं है। शुरू करने से पहले बनाएँ (torch अपने आप इंस्टॉल नहीं होगा):",
+    "workerVenvCmd": "python3.12 -m venv {venv} && {venv}/bin/pip install faster-whisper piper-tts pillow",
+    "workerWeightsMissing": "स्थानीय डिफ़्यूज़न वेट नहीं मिले। पहली असली छवि जनरेशन stabilityai/sdxl-turbo डाउनलोड कर सकती है।",
+    "workerWeightsReady": "स्थानीय डिफ़्यूज़न वेट: {path}",
+    "workerPortLine": "पोर्ट {port} ({url})",
+    "workerOurs": "यह YSK Omni का छोटा मीडिया वर्कर है।",
+    "workerNotOurs": "कुछ सुन रहा है, लेकिन वह YSK Omni का छोटा मीडिया वर्कर नहीं है। उसे नहीं रोका जाएगा।",
+    "workerUnreachableBanner": "मीडिया वर्कर चल नहीं रहा। इसे इसी पेज से शुरू करें।",
+    "workerPm2Managed": "PM2 इसे ysk-omni-media के रूप में चलाता है",
+    "workerDetachedManaged": "अलग प्रोसेस के रूप में चलाया जाता है",
+    "workerStarted": "मीडिया वर्कर शुरू हो गया",
+    "workerStoppedOk": "मीडिया वर्कर रुक गया",
+    "workerAlready": "मीडिया वर्कर पहले से चल रहा है",
+    "workerConflictDetail": "पोर्ट {port} पहले से उपयोग में है (pid {pids})। दूसरे प्रोसेस को नहीं मारा जाएगा।"
   },
   "usage": {
     "title": "उपयोग और दुरुपयोग-रोधी",
@@ -1435,7 +1458,10 @@
       "source_must_be_image": "चयनित स्रोत संपादन या वीडियो जनरेशन के लिए छवि होना चाहिए।",
       "no_image_in_sandbox": "जनरेशन समाप्त हुई पर कोई छवि फ़ाइल नहीं मिली। यह imagesApi या API-कुंजी समस्या नहीं है।",
       "no_video_in_sandbox": "जनरेशन समाप्त हुई पर कोई वीडियो फ़ाइल नहीं मिली।",
-      "provider_no_edit": "वर्तमान मीडिया प्रदाता छवि संपादन का समर्थन नहीं करता।"
+      "provider_no_edit": "वर्तमान मीडिया प्रदाता छवि संपादन का समर्थन नहीं करता।",
+      "worker_not_running": "मीडिया वर्कर चल नहीं रहा। इसे इसी पेज से शुरू करें, या चलाएँ: ysk-omni media start",
+      "port_conflict": "मीडिया पोर्ट दूसरे प्रोसेस के पास है। उसे नहीं रोका गया।",
+      "venv_missing": "tiny-media का Python venv मौजूद नहीं है। Torch अपने आप इंस्टॉल नहीं होता। इस पेज पर दिखाया गया कमांड इस्तेमाल करें।"
     }
   }
 }

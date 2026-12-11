@@ -18,6 +18,7 @@ export function defaultAdminRoutes(): MockRoute[] {
     { match: '/admin/api/documents', body: fixtures.documentsList() },
     { match: /\/media\/assets/, method: 'GET', body: fixtures.mediaAssets() },
     { match: /\/media\/jobs/, method: 'GET', body: fixtures.mediaJobs() },
+    { match: '/media/worker', method: 'GET', body: fixtures.mediaWorker() },
     { match: '/admin/api/api-features', method: 'GET', body: fixtures.apiFeatures() },
     { match: '/admin/api/api-features', method: 'PUT', body: fixtures.apiFeatures() },
     { match: '/admin/api/api-features/preset', method: 'POST', body: fixtures.apiFeatures() },

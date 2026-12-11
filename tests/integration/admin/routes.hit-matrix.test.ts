@@ -173,6 +173,18 @@ const HITS: Hit[] = [
     ok: [200, 404],
   },
   { method: 'GET', path: '/admin/api/media/jobs', ok: [200] },
+  { method: 'GET', path: '/admin/api/media/worker', ok: [200] },
+  {
+    method: 'POST',
+    path: '/admin/api/media/worker/start',
+    // Does not spawn when the tiny-media venv is missing (CI / this machine).
+    ok: [200, 400, 409, 503],
+  },
+  {
+    method: 'POST',
+    path: '/admin/api/media/worker/stop',
+    ok: [200, 409, 503],
+  },
   {
     method: 'POST',
     path: '/admin/api/media/generate',

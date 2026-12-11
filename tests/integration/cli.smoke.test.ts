@@ -146,4 +146,15 @@ describe('cli smoke (isolated home)', () => {
     // home-mode logs clear must not throw
     expect(run(home, ['logs', 'clear']).code).toBe(0);
   }, 180_000);
+
+  it('media status inspects without starting a worker', () => {
+    if (!built) {
+      console.warn('skip: dist/cli/index.js missing — run npm run build');
+      return;
+    }
+    const media = run(home, ['media', 'status'], { expectFail: true });
+    expect(media.out).toMatch(/Media worker/i);
+    expect(media.out).toMatch(/127\.0\.0\.1/);
+    expect(media.out).toMatch(/Weights:/);
+  });
 });

@@ -11,6 +11,10 @@ import { KEY_MODES, ROLES } from '../../config/constants';
 import { VIDEO_FIXTURE_B64 } from './video-fixture';
 import { convertVideo } from './format-convert';
 import { assertModelAllowed } from '../../utils/model-allowlist';
+import {
+  isWorkerUnreachableError,
+  mediaWorkerUnreachableException,
+} from './worker-unreachable';
 
 /** ffmpeg H.264 MP4 (32x32, 0.4s) with metadata comment ysk-omni-video-fixture. */
 export function videoFixtureBytes(): Buffer {
@@ -174,14 +178,22 @@ export class MediaJobsService {
       let bytes = VIDEO_FIXTURE_BYTES;
       const videoUrl = (process.env.OMNI_VIDEO_URL || '').trim();
       if (videoUrl) {
-        const upstream = await fetch(videoUrl.replace(/\/$/, '') + '/v1/videos', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            prompt: opts.prompt,
-            seconds: opts.seconds,
-          }),
-        });
+        let upstream: Response;
+        try {
+          upstream = await fetch(videoUrl.replace(/\/$/, '') + '/v1/videos', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              prompt: opts.prompt,
+              seconds: opts.seconds,
+            }),
+          });
+        } catch (err) {
+          if (isWorkerUnreachableError(err)) {
+            throw mediaWorkerUnreachableException(videoUrl);
+          }
+          throw err;
+        }
         if (upstream.ok) {
           const ct = upstream.headers.get('content-type') || '';
           const raw = Buffer.from(await upstream.arrayBuffer());

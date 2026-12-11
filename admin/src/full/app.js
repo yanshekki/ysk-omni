@@ -4088,7 +4088,7 @@ async function renderMedia() {
   appendSortParams(jobParams, f, 'jobSortBy', 'jobSortDir');
 
   // Keys + full model catalog (local models + system default) + assets/jobs
-  const [catalog, , assetsRes, jobsRes] = await Promise.all([
+  const [catalog, , assetsRes, jobsRes, workerRes] = await Promise.all([
     loadModels(false).catch(() => ({
       models: state.models || [],
       defaultModel: '',
@@ -4096,7 +4096,9 @@ async function renderMedia() {
     loadKeys().catch(() => {}),
     api(`/media/assets?${params}`),
     api(`/media/jobs?${jobParams}`).catch(() => ({ data: [], total: 0 })),
+    api('/media/worker').catch(() => ({ data: null })),
   ]);
+  const worker = workerRes?.data || null;
   const assets = assetsRes.data || [];
   const assetsTotal = assetsRes.total ?? assets.length;
   const jobs = jobsRes.data || [];
@@ -4358,11 +4360,58 @@ async function renderMedia() {
       </div>
     </div>`;
 
+  const workerStateLabel = !worker
+    ? t('media.workerStopped')
+    : worker.ours
+      ? t('media.workerRunning')
+      : worker.conflict
+        ? t('media.workerForeign')
+        : t('media.workerStopped');
+  const workerUnreachableHtml =
+    worker && !worker.ours && !worker.conflict
+      ? `<div class="error-box" id="media-worker-unreachable">${escapeHtml(t('media.workerUnreachableBanner'))}</div>`
+      : worker?.conflict
+        ? `<div class="error-box warn-box">${escapeHtml(t('media.workerNotOurs'))}</div>`
+        : `<div class="error-box" id="media-worker-unreachable" hidden>${escapeHtml(t('media.workerUnreachableBanner'))}</div>`;
+  const workerVenvHtml =
+    worker && !worker.venv?.present
+      ? `<div class="error-box warn-box"><p>${escapeHtml(t('media.workerVenvMissing'))}</p><pre class="pre">${escapeHtml(tf('media.workerVenvCmd', { venv: worker.venv.path }))}</pre></div>`
+      : '';
+  const workerWeightsHtml = worker
+    ? worker.weights?.present
+      ? `<p class="muted">${escapeHtml(tf('media.workerWeightsReady', { path: worker.weights.localPath || worker.weights.source }))}</p>`
+      : `<p class="muted">${escapeHtml(t('media.workerWeightsMissing'))}</p>`
+    : '';
+  const workerPortHtml = worker
+    ? `<p class="muted">${escapeHtml(tf('media.workerPortLine', { port: String(worker.port), url: worker.url }))}${worker.managed?.pm2?.online ? ` · ${escapeHtml(t('media.workerPm2Managed'))}` : worker.managed?.running ? ` · ${escapeHtml(t('media.workerDetachedManaged'))}` : ''}</p>`
+    : '';
+  const workerPanel = `
+    <div class="panel media-worker-panel" id="media-worker-panel">
+      <div class="panel-h">
+        <div class="panel-h-text">
+          <strong>${escapeHtml(t('media.workerTitle'))}</strong>
+          <span class="muted panel-h-sub">${escapeHtml(workerStateLabel)}</span>
+        </div>
+        <div class="toolbar">
+          <button type="button" class="btn sm" id="media-worker-start" ${worker?.ours || worker?.conflict ? 'disabled' : ''}>${escapeHtml(t('media.workerStart'))}</button>
+          <button type="button" class="btn secondary sm" id="media-worker-stop" ${worker?.canStop ? '' : 'disabled'}>${escapeHtml(t('media.workerStop'))}</button>
+        </div>
+      </div>
+      <div class="panel-pad">
+        <p class="muted">${escapeHtml(t('media.workerHint'))}</p>
+        ${workerPortHtml}
+        ${workerUnreachableHtml}
+        ${workerVenvHtml}
+        ${workerWeightsHtml}
+      </div>
+    </div>`;
+
   mountShell(`
     <div class="topbar">
       <h2>${escapeHtml(t('media.title'))}</h2>
     </div>
     ${pageMetaHtml([t('media.intro')])}
+    ${workerPanel}
     ${kpiGrid}
     <div class="usage-tabs-panel panel media-tabs-panel queue-tabs-panel">
       <div class="seg-tabs" role="tablist" aria-label="${escapeHtml(t('media.title'))}">
@@ -4393,6 +4442,41 @@ async function renderMedia() {
     </div>
   `);
   bindShell();
+
+  document.getElementById('media-worker-start')?.addEventListener('click', async () => {
+    const btn = document.getElementById('media-worker-start');
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = t('media.workerStarting');
+    }
+    try {
+      await api('/media/worker/start', { method: 'POST' });
+      await renderMedia();
+    } catch (e) {
+      onErr(e);
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = t('media.workerStart');
+      }
+    }
+  });
+  document.getElementById('media-worker-stop')?.addEventListener('click', async () => {
+    const btn = document.getElementById('media-worker-stop');
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = t('media.workerStopping');
+    }
+    try {
+      await api('/media/worker/stop', { method: 'POST' });
+      await renderMedia();
+    } catch (e) {
+      onErr(e);
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = t('media.workerStop');
+      }
+    }
+  });
 
   document.querySelectorAll('[data-media-tab]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -4932,6 +5016,11 @@ async function renderMedia() {
       } catch (e) {
         onErr(e);
         if (st) st.textContent = e.message || t('media.generateFail');
+        if (e?.details?.reason === 'worker_not_running') {
+          const banner = document.getElementById('media-worker-unreachable');
+          if (banner) banner.hidden = false;
+          document.getElementById('media-worker-start')?.focus();
+        }
         if (btn) {
           btn.disabled = false;
           setMediaMode(mediaMode);

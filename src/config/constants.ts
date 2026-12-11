@@ -181,6 +181,8 @@ export const AUDIT_ACTIONS = {
   MEDIA_GENERATE: 'media.generate',
   MEDIA_READ: 'media.read',
   MEDIA_DELETE: 'media.delete',
+  MEDIA_WORKER_START: 'media.worker_start',
+  MEDIA_WORKER_STOP: 'media.worker_stop',
   ENGINE_SESSION_DELETE: 'engine.session_delete',
 } as const;
 

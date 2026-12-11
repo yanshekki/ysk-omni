@@ -78,6 +78,7 @@ export const CLI_EXPECTED_TOP_LEVEL = [
   'logs',
   'version',
   'update',
+  'media',
 ] as const;
 
 /** Leaf paths as space-separated command chains for help checks */
@@ -142,4 +143,8 @@ export const CLI_EXPECTED_LEAVES = [
   'logs',
   'version',
   'update',
+  'media',
+  'media status',
+  'media start',
+  'media stop',
 ] as const;

@@ -25,7 +25,7 @@ Client (OpenAI / Anthropic SDK / Cursor / Open WebUI / curl)
 | `llama-server` | Persistent GGUF chat and `/v1/embeddings` after **Load** |
 | `mlx_lm.server` | Native Apple Silicon Metal chat and embeddings (`mlx` runtime) |
 | vLLM / Ollama | Safetensors chat (`vLLM`) or local Ollama bridge (`ollama/*`) |
-| Media worker | OpenAI-shaped `/v1/images/generations`, `/v1/videos`, `/v1/audio/*` |
+| Media worker (`ysk-omni media start`) | OpenAI-shaped `/v1/images/generations`, `/v1/videos`, `/v1/audio/*` on 127.0.0.1:3870. Not started by `ysk-omni start`. |
 
 The gateway does not spawn an external coding CLI. Text and embedding inference runs on `llama-server`, `mlx_lm.server`, `vLLM`, `Ollama`, or `echo`.
 

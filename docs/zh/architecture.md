@@ -25,7 +25,7 @@
 | `llama-server` | **Load** 後持久 GGUF 對話與 `/v1/embeddings` |
 | `mlx_lm.server` | Apple Silicon 原生 Metal 對話與嵌入（`mlx` runtime） |
 | vLLM / Ollama | safetensors 對話（`vLLM`）或本機 Ollama 橋接（`ollama/*`） |
-| 媒體 worker | OpenAI 形狀的 `/v1/images/generations`、`/v1/videos`、`/v1/audio/*` |
+| 媒體 worker（`ysk-omni media start`） | OpenAI 形狀的 `/v1/images/generations`、`/v1/videos`、`/v1/audio/*`，綁 127.0.0.1:3870。不會由 `ysk-omni start` 啟動。 |
 
 閘道不會啟動外部編程 CLI。文字與嵌入推論由 `llama-server`、`mlx_lm.server`、`vLLM`、`Ollama` 或 `echo` 執行。
 

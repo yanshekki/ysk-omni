@@ -29,7 +29,7 @@ Every command below also accepts the global flags.
 | `status` | Process + health |
 | `migrate` | `prisma migrate deploy` |
 | `seed` | Seed bootstrap admin key if missing |
-| `doctor` | Node, env, loaded models, VRAM, build, runner, port conflicts |
+| `doctor` | Node, env, loaded models, VRAM, build, runner, port conflicts, media worker |
 | `open` | Print API / Admin URLs. `--admin` prints Admin only |
 | `version` | Package version |
 | `update` | Self-update. `--check` · `--no-restart` · `--channel auto\|git\|npm-global\|npm-local` |
@@ -40,6 +40,24 @@ ysk-omni start --foreground
 ysk-omni start --pm2
 ysk-omni doctor
 ysk-omni update --check
+```
+
+## Tiny media worker
+
+`ysk-omni start` starts the gateway only. Image / speech / video need the localhost worker on **127.0.0.1:3870**. It is not auto-started, so a loaded text model can keep the memory.
+
+| Command | What it does |
+|---------|----------------|
+| `media` / `media status` | Port listening, `GET /health` `service: ysk-omni-tiny-media`, venv, local diffusion weights. `--json`. Exit 1 only on a port conflict |
+| `media start` | Run `scripts/start-tiny-media-worker.sh`. If the gateway is under PM2, the worker is `pm2 start … --name ysk-omni-media`. Does not download `stabilityai/sdxl-turbo`. Does not set `TINY_MEDIA_FAKE` |
+| `media stop` | Stop our worker only. Never kills a foreign process on the media port |
+
+Venv: `$OMNI_HOME/venvs/tiny-media` (default `~/.ysk-omni/venvs/tiny-media`). If it is missing, the CLI prints the create command and does not install torch. First real image generation may download weights; `media status` says so when they are absent.
+
+```bash
+ysk-omni media status
+ysk-omni media start
+ysk-omni media stop
 ```
 
 ## API keys

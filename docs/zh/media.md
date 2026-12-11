@@ -13,15 +13,20 @@ export OMNI_STT_URL=http://127.0.0.1:3870
 export OMNI_VIDEO_URL=http://127.0.0.1:3870
 ```
 
-小型真實權重 worker（Piper、faster-whisper、可選 diffusion／T2V）：
+小型真實權重 worker（Piper、faster-whisper、可選 diffusion／T2V）。只綁 **127.0.0.1**。`ysk-omni start` **不會**啟動它。
 
 ```bash
 python3.12 -m venv ~/.ysk-omni/venvs/tiny-media
-# pip：faster-whisper piper-tts pillow torch diffusers …
-TINY_WORKER_PORT=3870 python scripts/tiny-media-worker.py
+~/.ysk-omni/venvs/tiny-media/bin/pip install faster-whisper piper-tts pillow
+# torch／diffusers 需自行安裝 — start 不會代勞
+ysk-omni media start          # 或 Admin → 媒體庫 → 啟動 worker
+ysk-omni media status
+ysk-omni media stop
 ```
 
-`TINY_MEDIA_FAKE=1` 提供合成 wav／png（CI）。未設圖像／TTS／STT 網址 → **501** `engine_unconfigured`。
+閘道若由 PM2 管理，`media start` 會登記 **ysk-omni-media**。其他行程佔用 :3870 會報衝突，不會被殺掉。缺少 venv 時印出建立指令，不會自動安裝 torch。本機 diffusion 權重可選：第一次真實出圖可能下載 `stabilityai/sdxl-turbo`。
+
+`TINY_MEDIA_FAKE=1` 提供合成 wav／png（僅 CI；`media start` 永不設定）。未設圖像／TTS／STT 網址 → **501** `engine_unconfigured`。已設 worker 網址但連線被拒時，API 回 **503** `media_provider_unavailable`，`details.reason: worker_not_running`，而不是泛用 500。
 
 ## 格式
 
@@ -31,7 +36,7 @@ TINY_WORKER_PORT=3870 python scripts/tiny-media-worker.py
 
 ## 工作室
 
-Admin → 媒體庫：圖像、影片、語音、轉錄。語音需要提示；轉錄需要附加音訊。對話操場在選擇媒體模型時以同一方式轉送。
+Admin → 媒體庫：圖像、影片、語音、轉錄，以及 worker 狀態與 **啟動 worker**／**停止 worker**。語音需要提示；轉錄需要附加音訊。若出圖因連線被拒而失敗，頁面會說明 worker 未啟動並聚焦啟動按鈕。對話操場在選擇媒體模型時以同一方式轉送。
 
 ## 權限
 

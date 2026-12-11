@@ -28,6 +28,8 @@ ysk-omni logs clear
 
 Admin → PM2 可檢視同一行程（`ysk-omni`）。在該頁改連接埠會重寫設定並重啟。
 
+小型媒體 worker 是獨立行程。閘道若由 PM2 管理，`ysk-omni media start` 會登記 **ysk-omni-media**。`ysk-omni start` 永不啟動它。`doctor` 會報告是否在聽／是否為我們的 worker／權重是否在本機；worker 未啟動不算 doctor 失敗。
+
 ## 反向代理
 
 將 `TRUST_PROXY` 設為跳數（Cloudflare → nginx → 應用＝`2`）。`PROXY_IP_SOURCE` 決定如何讀取用戶 IP，讓封鎖與審計使用真實位址。

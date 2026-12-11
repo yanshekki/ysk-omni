@@ -23,6 +23,7 @@ describe('L3 media.page', () => {
         { match: '/admin/api/me', body: fixtures.me() },
         { match: /\/media\/assets/, method: 'GET', body: fixtures.mediaAssets() },
         { match: /\/media\/jobs/, method: 'GET', body: fixtures.mediaJobs() },
+        { match: /\/media\/worker(\/|$|\?)/, method: 'GET', body: fixtures.mediaWorker() },
       ],
     });
 
@@ -48,10 +49,52 @@ describe('L3 media.page', () => {
           method: 'GET',
           body: { object: 'list', total: 0, data: [] },
         },
+        { match: /\/media\/worker(\/|$|\?)/, method: 'GET', body: fixtures.mediaWorker() },
       ],
     });
     const text = app.textContent || '';
     expect(text.length).toBeGreaterThan(10);
     expect(text).not.toMatch(/\bmedia\.[a-zA-Z]+\b/);
+  });
+
+  it('shows worker status, Start/Stop, and weights-missing hint', async () => {
+    const { app } = await renderAdminPage('media');
+    const text = app.textContent || '';
+    expect(app.querySelector('#media-worker-panel')).toBeTruthy();
+    expect(app.querySelector('#media-worker-start')).toBeTruthy();
+    expect(app.querySelector('#media-worker-stop')).toBeTruthy();
+    expect(text).toMatch(/a cat/);
+    expect(text).toMatch(/sdxl-turbo/i);
+    expect(app.querySelector('#media-worker-unreachable')).toBeTruthy();
+  });
+
+  it('Start worker posts /media/worker/start', async () => {
+    const { app, fetchMock } = await renderAdminPage('media', {
+      routes: [
+        { match: '/admin/api/me', body: fixtures.me() },
+        { match: /\/media\/assets/, method: 'GET', body: fixtures.mediaAssets() },
+        { match: /\/media\/jobs/, method: 'GET', body: fixtures.mediaJobs() },
+        { match: /\/media\/worker(\/|$|\?)/, method: 'GET', body: fixtures.mediaWorker() },
+        {
+          match: /\/media\/worker\/start/,
+          method: 'POST',
+          status: 400,
+          body: {
+            error: {
+              code: 'validation_error',
+              message: 'venv missing',
+              details: { reason: 'venv_missing' },
+            },
+          },
+        },
+      ],
+    });
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    app.querySelector('#media-worker-start')?.dispatchEvent(new Event('click'));
+    await vi.waitFor(() => {
+      const urls = fetchMock.mock.calls.map((c) => String(c[0]));
+      expect(urls.some((u) => u.includes('/media/worker/start'))).toBe(true);
+    });
+    err.mockRestore();
   });
 });

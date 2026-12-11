@@ -983,7 +983,30 @@
     "libraryFormats": "صور فقط (PNG، JPEG، WebP، GIF، …)",
     "libraryEmpty": "لا ملفات مطابقة",
     "librarySelect": "استخدام المحدد",
-    "libraryLoadFail": "تعذّر تحميل المكتبة"
+    "libraryLoadFail": "تعذّر تحميل المكتبة",
+    "workerTitle": "عامل الوسائط الصغير",
+    "workerHint": "تحتاج توليد الصور والصوت والفيديو إلى هذا العامل المحلي على 127.0.0.1. لا يُشغَّل مع البوابة حتى يحتفظ نموذج النص بالذاكرة.",
+    "workerRunning": "قيد التشغيل",
+    "workerStopped": "غير قيد التشغيل",
+    "workerForeign": "المنفذ مستخدم من عملية أخرى",
+    "workerStart": "تشغيل العامل",
+    "workerStop": "إيقاف العامل",
+    "workerStarting": "جارٍ التشغيل…",
+    "workerStopping": "جارٍ الإيقاف…",
+    "workerVenvMissing": "بيئة Python الافتراضية غير موجودة. أنشئها قبل التشغيل (لن يُثبَّت torch تلقائيًا):",
+    "workerVenvCmd": "python3.12 -m venv {venv} && {venv}/bin/pip install faster-whisper piper-tts pillow",
+    "workerWeightsMissing": "لم يُعثر على أوزان الانتشار المحلية. قد يحمّل أول توليد صور حقيقي stabilityai/sdxl-turbo.",
+    "workerWeightsReady": "أوزان الانتشار المحلية: {path}",
+    "workerPortLine": "المنفذ {port} ({url})",
+    "workerOurs": "هذا هو عامل الوسائط الصغير لـ YSK Omni.",
+    "workerNotOurs": "هناك من يستمع، لكنه ليس عامل الوسائط الصغير لـ YSK Omni. لن يُوقَف.",
+    "workerUnreachableBanner": "عامل الوسائط غير قيد التشغيل. شغّله من هذه الصفحة.",
+    "workerPm2Managed": "يديره PM2 باسم ysk-omni-media",
+    "workerDetachedManaged": "يُدار كعملية منفصلة",
+    "workerStarted": "تم تشغيل عامل الوسائط",
+    "workerStoppedOk": "تم إيقاف عامل الوسائط",
+    "workerAlready": "عامل الوسائط قيد التشغيل أصلًا",
+    "workerConflictDetail": "المنفذ {port} مستخدم أصلًا (pid {pids}). لن تُقتَل العملية الأخرى."
   },
   "usage": {
     "title": "الاستخدام ومكافحة الإساءة",
@@ -1435,7 +1458,10 @@
       "source_must_be_image": "يجب أن يكون المصدر المحدد صورة للتحرير أو إنشاء الفيديو.",
       "no_image_in_sandbox": "انتهى الإنشاء لكن لم يُعثر على ملف صورة. هذه ليست مشكلة imagesApi أو مفتاح API.",
       "no_video_in_sandbox": "انتهى الإنشاء لكن لم يُعثر على ملف فيديو.",
-      "provider_no_edit": "مزوِّد الوسائط الحالي لا يدعم تحرير الصور."
+      "provider_no_edit": "مزوِّد الوسائط الحالي لا يدعم تحرير الصور.",
+      "worker_not_running": "عامل الوسائط غير قيد التشغيل. شغّله من هذه الصفحة، أو نفّذ: ysk-omni media start",
+      "port_conflict": "منفذ الوسائط مستخدم من عملية أخرى. لم يُوقَف.",
+      "venv_missing": "بيئة Python لـ tiny-media غير موجودة. لن يُثبَّت torch تلقائيًا. استخدم أمر الإنشاء الظاهر في هذه الصفحة."
     }
   }
 }

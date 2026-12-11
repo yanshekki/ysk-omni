@@ -4,6 +4,12 @@ Newest first. Every version from 1.0.0 is grouped by category. `README.md` shows
 
 Entries come from git history, tags, and GitHub Releases.
 
+## Unreleased
+
+### Features
+
+- **Tiny media worker CLI and Admin controls:** `ysk-omni media status|start|stop` start `scripts/start-tiny-media-worker.sh` (PM2 app `ysk-omni-media` when the gateway uses PM2). `ysk-omni start` still starts only the gateway. Admin → Media shows listen / our-worker / weights and Start/Stop. Connection refused to the configured media URL is **503** `worker_not_running`, not a generic 500. Missing venv prints the create command (torch is not auto-installed). Foreign holders of the media port are reported, not killed. `TINY_MEDIA_FAKE` is never set. Weights are not downloaded on start.
+
 ## 1.1.0 — 2026-12-06
 
 ### Features

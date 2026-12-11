@@ -1,4 +1,8 @@
 import { ExceptionFactory } from '../../exceptions/exception.factory';
+import {
+  isWorkerUnreachableError,
+  mediaWorkerUnreachableException,
+} from './worker-unreachable';
 import type { AuthenticatedApiKey } from '../../interfaces';
 import { assertModelAllowed } from '../../utils/model-allowlist';
 import { apiFeaturesService } from '../api-features.service';
@@ -28,17 +32,25 @@ export async function synthesizeSpeech(dto: {
   }
   const ttsUrl = (process.env.OMNI_TTS_URL || '').trim();
   if (ttsUrl) {
-    const upstream = await fetch(ttsUrl.replace(/\/$/, '') + '/v1/audio/speech', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model: dto.model || 'tts-1',
-        input: dto.input,
-        voice: dto.voice || 'alloy',
-        response_format: dto.response_format || 'wav',
-        ...(dto.speed != null ? { speed: dto.speed } : {}),
-      }),
-    });
+    let upstream: Response;
+    try {
+      upstream = await fetch(ttsUrl.replace(/\/$/, '') + '/v1/audio/speech', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: dto.model || 'tts-1',
+          input: dto.input,
+          voice: dto.voice || 'alloy',
+          response_format: dto.response_format || 'wav',
+          ...(dto.speed != null ? { speed: dto.speed } : {}),
+        }),
+      });
+    } catch (err) {
+      if (isWorkerUnreachableError(err)) {
+        throw mediaWorkerUnreachableException(ttsUrl);
+      }
+      throw err;
+    }
     const buf = Buffer.from(await upstream.arrayBuffer());
     if (!upstream.ok) {
       throw ExceptionFactory.engineUnconfigured(
@@ -82,10 +94,18 @@ export async function transcribeAudio(input: {
     });
     form.append('file', blob, input.filename || 'audio.wav');
     form.append('model', 'whisper-1');
-    const upstream = await fetch(
-      sttUrl.replace(/\/$/, '') + '/v1/audio/transcriptions',
-      { method: 'POST', body: form },
-    );
+    let upstream: Response;
+    try {
+      upstream = await fetch(
+        sttUrl.replace(/\/$/, '') + '/v1/audio/transcriptions',
+        { method: 'POST', body: form },
+      );
+    } catch (err) {
+      if (isWorkerUnreachableError(err)) {
+        throw mediaWorkerUnreachableException(sttUrl);
+      }
+      throw err;
+    }
     const json = (await upstream.json().catch(() => ({}))) as { text?: string };
     if (!upstream.ok) {
       throw ExceptionFactory.engineUnconfigured(

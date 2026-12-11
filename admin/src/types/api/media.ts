@@ -38,3 +38,52 @@ export type MediaJobsList = {
   total?: number;
   data: MediaJobRow[];
 };
+
+export type MediaWorkerStatus = {
+  port: number;
+  host: string;
+  url: string;
+  configuredUrl?: string | null;
+  listening: boolean;
+  pids: number[];
+  ours: boolean;
+  conflict: boolean;
+  health: {
+    ok: boolean;
+    ours: boolean;
+    service: string | null;
+    fake: boolean | null;
+    diffusion: string | null;
+    error: string | null;
+  };
+  venv: {
+    path: string;
+    present: boolean;
+    python: string | null;
+    hint: string;
+  };
+  weights: {
+    present: boolean;
+    source: string;
+    localPath: string | null;
+  };
+  managed: {
+    pidFile: string;
+    pid: number | null;
+    running: boolean;
+    pm2: {
+      available: boolean;
+      online: boolean;
+      status: string | null;
+      pid: number | null;
+      name: string;
+    };
+  };
+  canStart: boolean;
+  canStop: boolean;
+};
+
+export type MediaWorkerEnvelope = {
+  object?: string;
+  data: MediaWorkerStatus;
+};

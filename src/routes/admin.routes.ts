@@ -222,6 +222,9 @@ router.post(
   adminController.speech,
 );
 router.post('/media/transcribe', uploadSingle, adminController.transcribe);
+router.get('/media/worker', adminController.workerStatus);
+router.post('/media/worker/start', adminController.workerStart);
+router.post('/media/worker/stop', adminController.workerStop);
 
 // DDoS control center
 router.get('/ddos/connections', adminController.ddosConnections);

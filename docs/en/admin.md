@@ -32,7 +32,7 @@ ysk-omni admin on
 |-------|-----|---------|
 | Workspace | Dashboard | Golden KPIs, 24h SVG traffic & latency chart, Quick-Start Launchpad |
 | Workspace | Chat | Multimodal Studio: streaming chat, Temperature/Max Tokens, `<think>` folding, `</> Code` export |
-| Workspace | Media | Studio: image, video, speech, transcribe; library |
+| Workspace | Media | Studio: image, video, speech, transcribe; library; Start/Stop for the localhost tiny media worker |
 | Models & Compute | Catalog | Local models, Curated Packs, Hugging Face Hub search, Hardware Fit badges, Pull / Load / Unload |
 | Models & Compute | Runtimes | Per-OS one-click install / uninstall of `llama-server`, `mlx-lm`, `ffmpeg`, `ollama`, … |
 | Models & Compute | Queue | Durable chat queue: pause, drain, jobs, policy |

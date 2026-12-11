@@ -65,6 +65,24 @@ describe('formatApiError + fingerprintFeature', () => {
     expect(msg).toContain('Videos API');
   });
 
+  it('maps worker_not_running so Admin can offer Start', () => {
+    setLocale('en');
+    expect(
+      formatApiError(
+        {
+          error: {
+            code: 'media_provider_unavailable',
+            message: 'Media worker is not running',
+            details: { reason: 'worker_not_running' },
+          },
+        },
+        '',
+        t,
+        hasT,
+      ),
+    ).toBe(t('errors.media.worker_not_running'));
+  });
+
   it('maps media_forbidden and reason codes', () => {
     setLocale('en');
     expect(

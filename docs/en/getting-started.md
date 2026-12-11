@@ -14,11 +14,12 @@ npm install -g ysk-omni
 
 ysk-omni doctor
 ysk-omni setup          # data dir, .env, migrate, seed admin key
-ysk-omni start          # http://127.0.0.1:3850
+ysk-omni start          # http://127.0.0.1:3850 (gateway only)
 ysk-omni start --pm2    # same process under PM2
+ysk-omni media start    # optional localhost worker on :3870 — not started with the gateway
 ```
 
-Data home defaults to `~/.ysk-omni`. Override with `--home` or `OMNI_HOME`.
+Data home defaults to `~/.ysk-omni`. Override with `--home` or `OMNI_HOME`. Image generation needs the media worker; see [Media](media.md).
 
 ## Admin login
 

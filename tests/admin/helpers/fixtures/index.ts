@@ -16,6 +16,7 @@ export const fixtures = {
   documentsList: () => loadFixture('documents.list'),
   mediaAssets: () => loadFixture('media.assets'),
   mediaJobs: () => loadFixture('media.jobs'),
+  mediaWorker: () => loadFixture('media.worker'),
   stats: () => loadFixture('stats.dashboard'),
   usage: () => loadFixture('usage.summary'),
   apiFeatures: () => loadFixture('api-features.get'),

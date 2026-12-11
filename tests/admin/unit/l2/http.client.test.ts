@@ -87,4 +87,15 @@ describe('admin http client L2', () => {
     ).rejects.toBeTruthy();
     expect(sessionStorage.getItem('gog_admin_session')).toBe('gog_sess_keep');
   });
+
+  it('does not treat /admin/api/me as a prefix of /admin/api/media', async () => {
+    installFetchMock([
+      { match: '/admin/api/me', body: { object: 'admin.me', data: { id: 'me' } } },
+      { match: '/media/worker', body: { object: 'admin.media.worker', data: { port: 3870 } } },
+    ]);
+    const me = await (await fetch('/admin/api/me')).json();
+    const worker = await (await fetch('/admin/api/media/worker')).json();
+    expect(me.data.id).toBe('me');
+    expect(worker.data.port).toBe(3870);
+  });
 });

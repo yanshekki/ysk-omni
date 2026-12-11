@@ -13,15 +13,20 @@ export OMNI_STT_URL=http://127.0.0.1:3870
 export OMNI_VIDEO_URL=http://127.0.0.1:3870
 ```
 
-Tiny real-weights worker (Piper, faster-whisper, optional diffusion / T2V):
+Tiny real-weights worker (Piper, faster-whisper, optional diffusion / T2V). Bind is always **127.0.0.1**. `ysk-omni start` does **not** start it.
 
 ```bash
 python3.12 -m venv ~/.ysk-omni/venvs/tiny-media
-# pip: faster-whisper piper-tts pillow torch diffusers …
-TINY_WORKER_PORT=3870 python scripts/tiny-media-worker.py
+~/.ysk-omni/venvs/tiny-media/bin/pip install faster-whisper piper-tts pillow
+# torch / diffusers only if you install them yourself — start does not
+ysk-omni media start          # or Admin → Media → Start worker
+ysk-omni media status
+ysk-omni media stop
 ```
 
-`TINY_MEDIA_FAKE=1` serves synthetic wav/png (CI). Unset image/TTS/STT URLs → **501** `engine_unconfigured`.
+If the gateway runs under PM2, `media start` registers **ysk-omni-media**. A foreign process on :3870 is reported as a conflict and is not killed. Missing venv prints the create command; torch is not installed automatically. Local diffusion weights are optional: the first real image generation may download `stabilityai/sdxl-turbo`.
+
+`TINY_MEDIA_FAKE=1` serves synthetic wav/png (CI only — `media start` never sets it). Unset image/TTS/STT URLs → **501** `engine_unconfigured`. If the worker URL is set but nothing accepts the connection, the API returns **503** `media_provider_unavailable` with `details.reason: worker_not_running` instead of a generic 500.
 
 ## Formats
 
@@ -31,7 +36,7 @@ Video is a real T2V pipeline (for example Zeroscope UNet3D), not a slideshow of 
 
 ## Studio
 
-Admin → Media: modes image, video, speech, transcribe. Speech needs a prompt; transcribe needs an audio attach. Chat playground routes the same way when a media model is selected.
+Admin → Media: modes image, video, speech, transcribe, plus worker status with **Start worker** / **Stop worker**. Speech needs a prompt; transcribe needs an audio attach. If generation fails because nothing is listening, the page says the worker is not running and focuses Start. Chat playground routes the same way when a media model is selected.
 
 ## Auth
 

@@ -29,7 +29,7 @@ ysk-omni <command> --help
 | `status` | 行程與健康 |
 | `migrate` | `prisma migrate deploy` |
 | `seed` | 若缺少則種子 admin 金鑰 |
-| `doctor` | Node、環境、已載入模型、VRAM、建置、執行器、連接埠衝突 |
+| `doctor` | Node、環境、已載入模型、VRAM、建置、執行器、連接埠衝突、媒體 worker |
 | `open` | 列印 API／Admin 網址。`--admin` 只列 Admin |
 | `version` | 套件版本 |
 | `update` | 自我更新。`--check` · `--no-restart` · `--channel auto\|git\|npm-global\|npm-local` |
@@ -40,6 +40,24 @@ ysk-omni start --foreground
 ysk-omni start --pm2
 ysk-omni doctor
 ysk-omni update --check
+```
+
+## 小型媒體 worker
+
+`ysk-omni start` 只啟動閘道。圖像／語音／影片需要本機 **127.0.0.1:3870** 的 worker。不會隨閘道自動啟動，以免文字模型佔用的記憶體被搶走。
+
+| 命令 | 作用 |
+|------|------|
+| `media`／`media status` | 連接埠是否在聽、`GET /health` 是否 `service: ysk-omni-tiny-media`、venv、本機 diffusion 權重。`--json`。只有連接埠衝突才以 exit 1 結束 |
+| `media start` | 執行 `scripts/start-tiny-media-worker.sh`。閘道若由 PM2 管理，worker 會以 `ysk-omni-media` 交 PM2。不會下載 `stabilityai/sdxl-turbo`。不會設 `TINY_MEDIA_FAKE` |
+| `media stop` | 只停我們的 worker。不會殺掉佔用媒體埠的其他行程 |
+
+venv：`$OMNI_HOME/venvs/tiny-media`（預設 `~/.ysk-omni/venvs/tiny-media`）。若缺少，CLI 會印出建立指令，不會自動安裝 torch。第一次真實出圖可能下載權重；權重不在本機時 `media status` 會說明。
+
+```bash
+ysk-omni media status
+ysk-omni media start
+ysk-omni media stop
 ```
 
 ## API 金鑰

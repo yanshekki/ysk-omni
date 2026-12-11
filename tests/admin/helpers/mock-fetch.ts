@@ -28,6 +28,15 @@ export function mockJsonResponse(
   });
 }
 
+/** String match must not treat `/admin/api/me` as a prefix of `/admin/api/media`. */
+function urlMatches(url: string, match: string | RegExp): boolean {
+  if (typeof match !== 'string') return match.test(url);
+  const idx = url.indexOf(match);
+  if (idx === -1) return false;
+  const after = url[idx + match.length];
+  return after === undefined || after === '?' || after === '#' || after === '/';
+}
+
 /**
  * Install fetch mock. First matching route wins.
  * Prefer method-specific routes before generic path matches.
@@ -47,10 +56,7 @@ export function installFetchMock(
 
       for (const r of routes) {
         const methodOk = !r.method || r.method.toUpperCase() === method;
-        const urlOk =
-          typeof r.match === 'string'
-            ? url.includes(r.match)
-            : r.match.test(url);
+        const urlOk = urlMatches(url, r.match);
         if (methodOk && urlOk) {
           if (r.blob) {
             return new Response(r.blob, {

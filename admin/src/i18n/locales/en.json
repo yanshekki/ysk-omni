@@ -983,7 +983,30 @@
     "libraryFormats": "Images only (PNG, JPEG, WebP, GIF, …)",
     "libraryEmpty": "No matching files",
     "librarySelect": "Use selected",
-    "libraryLoadFail": "Failed to load library"
+    "libraryLoadFail": "Failed to load library",
+    "workerTitle": "Tiny media worker",
+    "workerHint": "Image, speech, and video generation need this local worker on 127.0.0.1. It is not started with the gateway, so the text model can keep the memory.",
+    "workerRunning": "Running",
+    "workerStopped": "Not running",
+    "workerForeign": "Port in use by another process",
+    "workerStart": "Start worker",
+    "workerStop": "Stop worker",
+    "workerStarting": "Starting…",
+    "workerStopping": "Stopping…",
+    "workerVenvMissing": "Python venv is missing. Create it before starting (this will not install torch automatically):",
+    "workerVenvCmd": "python3.12 -m venv {venv} && {venv}/bin/pip install faster-whisper piper-tts pillow",
+    "workerWeightsMissing": "Local diffusion weights were not found. The first real image generation may download stabilityai/sdxl-turbo.",
+    "workerWeightsReady": "Local diffusion weights: {path}",
+    "workerPortLine": "Port {port} ({url})",
+    "workerOurs": "This is the YSK Omni tiny media worker.",
+    "workerNotOurs": "Something is listening, but it is not the YSK Omni tiny media worker. It will not be stopped.",
+    "workerUnreachableBanner": "The media worker is not running. Start it from this page.",
+    "workerPm2Managed": "Managed by PM2 as ysk-omni-media",
+    "workerDetachedManaged": "Managed as a detached process",
+    "workerStarted": "Media worker started",
+    "workerStoppedOk": "Media worker stopped",
+    "workerAlready": "Media worker already running",
+    "workerConflictDetail": "Port {port} is already in use (pid {pids}). Not killing the other process."
   },
   "usage": {
     "title": "Usage & anti-abuse",
@@ -1435,7 +1458,10 @@
       "source_must_be_image": "The selected source must be an image for edit or video generation.",
       "no_image_in_sandbox": "Generation finished but no image file was found. This is not an imagesApi or API-key problem.",
       "no_video_in_sandbox": "Generation finished but no video file was found.",
-      "provider_no_edit": "The current media provider does not support image edits."
+      "provider_no_edit": "The current media provider does not support image edits.",
+      "worker_not_running": "The media worker is not running. Start it from this page, or run: ysk-omni media start",
+      "port_conflict": "The media port is in use by another process. It was not stopped.",
+      "venv_missing": "The tiny-media Python venv is missing. Torch is not installed automatically. Use the create command shown on this page."
     }
   }
 }

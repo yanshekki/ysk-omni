@@ -38,6 +38,12 @@ describe('admin media routes registered', () => {
     expect(paths).toContain('GET /media/jobs');
   });
 
+  it('registers media worker status / start / stop', () => {
+    expect(paths).toContain('GET /media/worker');
+    expect(paths).toContain('POST /media/worker/start');
+    expect(paths).toContain('POST /media/worker/stop');
+  });
+
   it('registers asset detail / download / delete', () => {
     expect(paths).toContain('GET /media/assets/:id');
     expect(paths).toContain('GET /media/assets/:id/download');

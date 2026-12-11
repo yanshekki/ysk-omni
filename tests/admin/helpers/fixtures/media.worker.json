@@ -1,0 +1,51 @@
+{
+  "object": "admin.media.worker",
+  "data": {
+    "port": 3870,
+    "host": "127.0.0.1",
+    "url": "http://127.0.0.1:3870",
+    "configuredUrl": "http://127.0.0.1:3870",
+    "listening": false,
+    "pids": [],
+    "ours": false,
+    "conflict": false,
+    "health": {
+      "ok": false,
+      "ours": false,
+      "service": null,
+      "fake": null,
+      "diffusion": null,
+      "error": "not listening"
+    },
+    "venv": {
+      "path": "/tmp/ysk-omni-test/venvs/tiny-media",
+      "present": false,
+      "python": null,
+      "hint": "python3.12 -m venv /tmp/ysk-omni-test/venvs/tiny-media && /tmp/ysk-omni-test/venvs/tiny-media/bin/pip install faster-whisper piper-tts pillow"
+    },
+    "weights": {
+      "present": false,
+      "source": "stabilityai/sdxl-turbo",
+      "localPath": null
+    },
+    "managed": {
+      "pidFile": "/tmp/ysk-omni-test/ysk-omni-media.pid",
+      "pid": null,
+      "running": false,
+      "pm2": {
+        "available": false,
+        "online": false,
+        "status": null,
+        "pid": null,
+        "name": "ysk-omni-media"
+      }
+    },
+    "gatewayRunner": "none",
+    "scriptPath": "/tmp/ysk-omni-test/scripts/start-tiny-media-worker.sh",
+    "scriptPresent": true,
+    "home": "/tmp/ysk-omni-test",
+    "cacheDir": "/tmp/ysk-omni-test/models/tiny",
+    "canStart": false,
+    "canStop": false
+  }
+}

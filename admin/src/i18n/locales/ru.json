@@ -983,7 +983,30 @@
     "libraryFormats": "Только изображения (PNG, JPEG, WebP, GIF, …)",
     "libraryEmpty": "Нет подходящих файлов",
     "librarySelect": "Использовать выбранное",
-    "libraryLoadFail": "Не удалось загрузить библиотеку"
+    "libraryLoadFail": "Не удалось загрузить библиотеку",
+    "workerTitle": "Малый медиа-воркер",
+    "workerHint": "Генерации изображений, речи и видео нужен этот локальный воркер на 127.0.0.1. Он не запускается вместе со шлюзом, чтобы текстовая модель сохранила память.",
+    "workerRunning": "Выполняется",
+    "workerStopped": "Не запущен",
+    "workerForeign": "Порт занят другим процессом",
+    "workerStart": "Запустить воркер",
+    "workerStop": "Остановить воркер",
+    "workerStarting": "Запуск…",
+    "workerStopping": "Остановка…",
+    "workerVenvMissing": "Нет Python venv. Создайте его до запуска (torch не устанавливается автоматически):",
+    "workerVenvCmd": "python3.12 -m venv {venv} && {venv}/bin/pip install faster-whisper piper-tts pillow",
+    "workerWeightsMissing": "Локальные веса диффузии не найдены. Первая настоящая генерация изображения может скачать stabilityai/sdxl-turbo.",
+    "workerWeightsReady": "Локальные веса диффузии: {path}",
+    "workerPortLine": "Порт {port} ({url})",
+    "workerOurs": "Это малый медиа-воркер YSK Omni.",
+    "workerNotOurs": "Кто-то слушает порт, но это не малый медиа-воркер YSK Omni. Он не будет остановлен.",
+    "workerUnreachableBanner": "Медиа-воркер не запущен. Запустите его с этой страницы.",
+    "workerPm2Managed": "Управляется PM2 как ysk-omni-media",
+    "workerDetachedManaged": "Управляется как отдельный процесс",
+    "workerStarted": "Медиа-воркер запущен",
+    "workerStoppedOk": "Медиа-воркер остановлен",
+    "workerAlready": "Медиа-воркер уже запущен",
+    "workerConflictDetail": "Порт {port} уже занят (pid {pids}). Другой процесс не будет убит."
   },
   "usage": {
     "title": "Использование и антиабьюз",
@@ -1435,7 +1458,10 @@
       "source_must_be_image": "Выбранный источник должен быть изображением для правки или генерации видео.",
       "no_image_in_sandbox": "Генерация завершилась, но файл изображения не найден. Это не проблема imagesApi или ключа API.",
       "no_video_in_sandbox": "Генерация завершилась, но видеофайл не найден.",
-      "provider_no_edit": "Текущий медиапровайдер не поддерживает правку изображений."
+      "provider_no_edit": "Текущий медиапровайдер не поддерживает правку изображений.",
+      "worker_not_running": "Медиа-воркер не запущен. Запустите его с этой страницы или выполните: ysk-omni media start",
+      "port_conflict": "Медиа-порт занят другим процессом. Он не был остановлен.",
+      "venv_missing": "Нет Python venv tiny-media. Torch не устанавливается автоматически. Используйте команду создания на этой странице."
     }
   }
 }

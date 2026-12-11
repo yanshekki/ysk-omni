@@ -4,6 +4,12 @@
 
 條目來自 git 歷史、標籤與 GitHub Release。
 
+## 未發佈
+
+### 新功能
+
+- **小型媒體 worker 的 CLI 與 Admin 控制：** `ysk-omni media status|start|stop` 啟動 `scripts/start-tiny-media-worker.sh`（閘道若由 PM2 管理則登記 `ysk-omni-media`）。`ysk-omni start` 仍只開閘道。Admin → 媒體庫顯示是否在聽／是否為我們的 worker／權重，以及啟動／停止。連線被拒回 **503** `worker_not_running`，不是泛用 500。缺少 venv 時印出建立指令（不會自動裝 torch）。其他行程佔用媒體埠只會報衝突，不會被殺掉。永不設定 `TINY_MEDIA_FAKE`。啟動時不下載權重。
+
 ## 1.1.0 — 2026-12-06
 
 ### 新功能

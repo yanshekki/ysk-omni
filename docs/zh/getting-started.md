@@ -14,11 +14,12 @@ npm install -g ysk-omni
 
 ysk-omni doctor
 ysk-omni setup          # 資料目錄、.env、遷移、種子 admin 金鑰
-ysk-omni start          # http://127.0.0.1:3850
+ysk-omni start          # http://127.0.0.1:3850（只開閘道）
 ysk-omni start --pm2    # 同一行程交 PM2 管理
+ysk-omni media start    # 可選本機 :3870 worker — 不會隨閘道啟動
 ```
 
-資料主目錄預設 `~/.ysk-omni`。可用 `--home` 或 `OMNI_HOME` 覆寫。
+資料主目錄預設 `~/.ysk-omni`。可用 `--home` 或 `OMNI_HOME` 覆寫。出圖需要媒體 worker，見[媒體](media.md)。
 
 ## Admin 登入
 

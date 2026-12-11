@@ -983,7 +983,30 @@
     "libraryFormats": "Hanya gambar (PNG, JPEG, WebP, GIF, …)",
     "libraryEmpty": "Tidak ada berkas yang cocok",
     "librarySelect": "Gunakan yang dipilih",
-    "libraryLoadFail": "Gagal memuat pustaka"
+    "libraryLoadFail": "Gagal memuat pustaka",
+    "workerTitle": "Worker media kecil",
+    "workerHint": "Pembuatan gambar, ucapan, dan video membutuhkan worker lokal ini di 127.0.0.1. Ia tidak dimulai bersama gateway, agar model teks tetap memakai memori.",
+    "workerRunning": "Berjalan",
+    "workerStopped": "Tidak berjalan",
+    "workerForeign": "Port dipakai proses lain",
+    "workerStart": "Mulai worker",
+    "workerStop": "Hentikan worker",
+    "workerStarting": "Memulai…",
+    "workerStopping": "Menghentikan…",
+    "workerVenvMissing": "Python venv belum ada. Buat dulu sebelum memulai (torch tidak dipasang otomatis):",
+    "workerVenvCmd": "python3.12 -m venv {venv} && {venv}/bin/pip install faster-whisper piper-tts pillow",
+    "workerWeightsMissing": "Bobot diffusion lokal tidak ditemukan. Pembuatan gambar nyata pertama mungkin mengunduh stabilityai/sdxl-turbo.",
+    "workerWeightsReady": "Bobot diffusion lokal: {path}",
+    "workerPortLine": "Port {port} ({url})",
+    "workerOurs": "Ini worker media kecil YSK Omni.",
+    "workerNotOurs": "Ada yang mendengarkan, tetapi itu bukan worker media kecil YSK Omni. Proses itu tidak akan dihentikan.",
+    "workerUnreachableBanner": "Worker media tidak berjalan. Mulai dari halaman ini.",
+    "workerPm2Managed": "Dikelola PM2 sebagai ysk-omni-media",
+    "workerDetachedManaged": "Dikelola sebagai proses terpisah",
+    "workerStarted": "Worker media dimulai",
+    "workerStoppedOk": "Worker media dihentikan",
+    "workerAlready": "Worker media sudah berjalan",
+    "workerConflictDetail": "Port {port} sudah dipakai (pid {pids}). Proses lain tidak akan dihentikan."
   },
   "usage": {
     "title": "Pemakaian & anti-penyalahgunaan",
@@ -1435,7 +1458,10 @@
       "source_must_be_image": "Sumber yang dipilih harus berupa gambar untuk sunting atau pembuatan video.",
       "no_image_in_sandbox": "Pembuatan selesai tetapi berkas gambar tidak ditemukan. Ini bukan masalah imagesApi atau kunci API.",
       "no_video_in_sandbox": "Pembuatan selesai tetapi berkas video tidak ditemukan.",
-      "provider_no_edit": "Penyedia media saat ini tidak mendukung suntingan gambar."
+      "provider_no_edit": "Penyedia media saat ini tidak mendukung suntingan gambar.",
+      "worker_not_running": "Worker media tidak berjalan. Mulai dari halaman ini, atau jalankan: ysk-omni media start",
+      "port_conflict": "Port media dipakai proses lain. Proses itu tidak dihentikan.",
+      "venv_missing": "Python venv tiny-media belum ada. Torch tidak dipasang otomatis. Gunakan perintah pembuatan di halaman ini."
     }
   }
 }

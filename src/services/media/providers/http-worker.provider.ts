@@ -1,4 +1,8 @@
 import { ExceptionFactory } from '../../../exceptions/exception.factory';
+import {
+  isWorkerUnreachableError,
+  mediaWorkerUnreachableException,
+} from '../worker-unreachable';
 import type {
   ImageEditRequest,
   ImageGenRequest,
@@ -7,11 +11,19 @@ import type {
 } from './media-provider.interface';
 
 async function postJson(url: string, body: unknown): Promise<unknown> {
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+  } catch (err) {
+    if (isWorkerUnreachableError(err)) {
+      throw mediaWorkerUnreachableException(url);
+    }
+    throw err;
+  }
   const text = await res.text();
   if (!res.ok) {
     throw ExceptionFactory.mediaGenerationFailed(

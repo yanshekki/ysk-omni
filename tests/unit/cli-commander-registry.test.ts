@@ -37,6 +37,7 @@ describe('cli commander registry (help matrix)', () => {
       'logs',
       'version',
       'update',
+      'media',
     ]) {
       expect(out).toContain(cmd);
     }
@@ -76,5 +77,12 @@ describe('cli commander registry (help matrix)', () => {
   it('api features help exists', () => {
     const out = help(['help', 'api']);
     expect(out).toContain('features');
+  });
+
+  it('media help lists status start stop', () => {
+    const out = help(['help', 'media']);
+    expect(out).toContain('status');
+    expect(out).toContain('start');
+    expect(out).toContain('stop');
   });
 });

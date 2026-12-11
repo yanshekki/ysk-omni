@@ -10,6 +10,11 @@ import { cmdStatus } from './commands/status';
 import { cmdMigrate } from './commands/migrate';
 import { cmdSeed } from './commands/seed';
 import { cmdDoctor } from './commands/doctor';
+import {
+  cmdMediaStart,
+  cmdMediaStatus,
+  cmdMediaStop,
+} from './commands/media';
 import { cmdOpen } from './commands/open';
 import { cmdVersion } from './commands/version';
 import { cmdUpdate } from './commands/update';
@@ -173,6 +178,42 @@ program
   .description('Show process + health status')
   .action(async () => {
     await cmdStatus(globalOpts());
+  });
+
+const mediaCmd = program
+  .command('media')
+  .description(
+    'Start, stop, or inspect the localhost tiny media worker (not auto-started with the gateway)',
+  )
+  .action(async () => {
+    await cmdMediaStatus(globalOpts());
+  });
+
+mediaCmd
+  .command('status')
+  .description(
+    'Show whether the media port is listening, if it is our worker, and if diffusion weights exist',
+  )
+  .action(async () => {
+    await cmdMediaStatus(globalOpts());
+  });
+
+mediaCmd
+  .command('start')
+  .description(
+    'Start scripts/start-tiny-media-worker.sh (PM2 as ysk-omni-media when the gateway uses PM2)',
+  )
+  .action(async () => {
+    await cmdMediaStart(globalOpts());
+  });
+
+mediaCmd
+  .command('stop')
+  .description(
+    'Stop our tiny media worker only (does not kill a foreign process on the media port)',
+  )
+  .action(async () => {
+    await cmdMediaStop(globalOpts());
   });
 
 program
@@ -930,7 +971,7 @@ apiFeaturesCmd
 program
   .command('doctor')
   .description(
-    'Check Node, env, loaded models, VRAM, build, runner (ysk-omni/PM2), conflicts',
+    'Check Node, env, loaded models, VRAM, build, runner (ysk-omni/PM2), conflicts, media worker',
   )
   .action(async () => {
     await cmdDoctor(globalOpts());

@@ -27,6 +27,7 @@ describe.skipIf(!built)('cli lifecycle + utility help', () => {
     'logs',
     'version',
     'update',
+    'media',
     'docs',
     'chats',
     'conversations',

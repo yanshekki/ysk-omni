@@ -983,7 +983,30 @@
     "libraryFormats": "Solo imágenes (PNG, JPEG, WebP, GIF, …)",
     "libraryEmpty": "No hay archivos coincidentes",
     "librarySelect": "Usar seleccionados",
-    "libraryLoadFail": "Error al cargar la biblioteca"
+    "libraryLoadFail": "Error al cargar la biblioteca",
+    "workerTitle": "Worker de medios pequeño",
+    "workerHint": "La generación de imagen, voz y vídeo necesita este worker local en 127.0.0.1. No se inicia con la pasarela, para que el modelo de texto conserve la memoria.",
+    "workerRunning": "En ejecución",
+    "workerStopped": "No en ejecución",
+    "workerForeign": "Puerto usado por otro proceso",
+    "workerStart": "Iniciar worker",
+    "workerStop": "Detener worker",
+    "workerStarting": "Iniciando…",
+    "workerStopping": "Deteniendo…",
+    "workerVenvMissing": "Falta el venv de Python. Créalo antes de iniciar (esto no instala torch automáticamente):",
+    "workerVenvCmd": "python3.12 -m venv {venv} && {venv}/bin/pip install faster-whisper piper-tts pillow",
+    "workerWeightsMissing": "No se encontraron pesos de difusión locales. La primera generación real de imagen puede descargar stabilityai/sdxl-turbo.",
+    "workerWeightsReady": "Pesos de difusión locales: {path}",
+    "workerPortLine": "Puerto {port} ({url})",
+    "workerOurs": "Este es el worker de medios pequeño de YSK Omni.",
+    "workerNotOurs": "Algo está escuchando, pero no es el worker de medios pequeño de YSK Omni. No se detendrá.",
+    "workerUnreachableBanner": "El worker de medios no está en ejecución. Inícielo desde esta página.",
+    "workerPm2Managed": "Gestionado por PM2 como ysk-omni-media",
+    "workerDetachedManaged": "Gestionado como proceso separado",
+    "workerStarted": "Worker de medios iniciado",
+    "workerStoppedOk": "Worker de medios detenido",
+    "workerAlready": "El worker de medios ya está en ejecución",
+    "workerConflictDetail": "El puerto {port} ya está en uso (pid {pids}). No se mata el otro proceso."
   },
   "usage": {
     "title": "Uso y antiabuso",
@@ -1435,7 +1458,10 @@
       "source_must_be_image": "El origen seleccionado debe ser una imagen para editar o generar vídeo.",
       "no_image_in_sandbox": "La generación terminó pero no se encontró ningún archivo de imagen. Esto no es un problema de imagesApi ni de clave API.",
       "no_video_in_sandbox": "La generación terminó pero no se encontró ningún archivo de vídeo.",
-      "provider_no_edit": "El proveedor de medios actual no admite ediciones de imagen."
+      "provider_no_edit": "El proveedor de medios actual no admite ediciones de imagen.",
+      "worker_not_running": "El worker de medios no está en ejecución. Inícielo desde esta página, o ejecute: ysk-omni media start",
+      "port_conflict": "El puerto de medios lo usa otro proceso. No se detuvo.",
+      "venv_missing": "Falta el venv Python de tiny-media. Torch no se instala automáticamente. Use el comando de creación de esta página."
     }
   }
 }

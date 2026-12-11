@@ -983,7 +983,30 @@
     "libraryFormats": "Images uniquement (PNG, JPEG, WebP, GIF, …)",
     "libraryEmpty": "Aucun fichier correspondant",
     "librarySelect": "Utiliser la sélection",
-    "libraryLoadFail": "Impossible de charger la bibliothèque"
+    "libraryLoadFail": "Impossible de charger la bibliothèque",
+    "workerTitle": "Petit worker média",
+    "workerHint": "La génération d’images, de parole et de vidéo a besoin de ce worker local sur 127.0.0.1. Il n’est pas démarré avec la passerelle, pour que le modèle texte garde la mémoire.",
+    "workerRunning": "En cours",
+    "workerStopped": "Non en cours d’exécution",
+    "workerForeign": "Port utilisé par un autre processus",
+    "workerStart": "Démarrer le worker",
+    "workerStop": "Arrêter le worker",
+    "workerStarting": "Démarrage…",
+    "workerStopping": "Arrêt…",
+    "workerVenvMissing": "Le venv Python est absent. Créez-le avant de démarrer (torch n’est pas installé automatiquement) :",
+    "workerVenvCmd": "python3.12 -m venv {venv} && {venv}/bin/pip install faster-whisper piper-tts pillow",
+    "workerWeightsMissing": "Les poids de diffusion locaux sont introuvables. La première vraie génération d’image peut télécharger stabilityai/sdxl-turbo.",
+    "workerWeightsReady": "Poids de diffusion locaux : {path}",
+    "workerPortLine": "Port {port} ({url})",
+    "workerOurs": "Ceci est le petit worker média YSK Omni.",
+    "workerNotOurs": "Quelque chose écoute, mais ce n’est pas le petit worker média YSK Omni. Il ne sera pas arrêté.",
+    "workerUnreachableBanner": "Le worker média n’est pas en cours. Démarrez-le depuis cette page.",
+    "workerPm2Managed": "Géré par PM2 sous le nom ysk-omni-media",
+    "workerDetachedManaged": "Géré comme processus détaché",
+    "workerStarted": "Worker média démarré",
+    "workerStoppedOk": "Worker média arrêté",
+    "workerAlready": "Le worker média est déjà en cours",
+    "workerConflictDetail": "Le port {port} est déjà utilisé (pid {pids}). L’autre processus n’est pas tué."
   },
   "usage": {
     "title": "Utilisation et anti-abus",
@@ -1435,7 +1458,10 @@
       "source_must_be_image": "La source sélectionnée doit être une image pour la modification ou la génération vidéo.",
       "no_image_in_sandbox": "La génération s’est terminée mais aucun fichier image n’a été trouvé. Ce n’est pas un problème imagesApi ou de clé API.",
       "no_video_in_sandbox": "La génération s’est terminée mais aucun fichier vidéo n’a été trouvé.",
-      "provider_no_edit": "Le fournisseur média actuel ne prend pas en charge les modifications d’image."
+      "provider_no_edit": "Le fournisseur média actuel ne prend pas en charge les modifications d’image.",
+      "worker_not_running": "Le worker média n’est pas en cours. Démarrez-le depuis cette page, ou exécutez : ysk-omni media start",
+      "port_conflict": "Le port média est utilisé par un autre processus. Il n’a pas été arrêté.",
+      "venv_missing": "Le venv Python tiny-media est absent. Torch n’est pas installé automatiquement. Utilisez la commande de création affichée sur cette page."
     }
   }
 }
