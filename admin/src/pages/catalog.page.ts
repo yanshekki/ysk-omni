@@ -1,4 +1,5 @@
 import { appRoot, escapeHtml } from '../lib/dom';
+import { titleAttr } from '../lib/table-text';
 import { apiGet, apiSend } from '../lib/http';
 import { endpoints } from '../config/endpoints';
 import { bindShell, shell } from '../components/shell';
@@ -36,7 +37,7 @@ export async function renderCatalogPage(ctx: RenderCtx): Promise<void> {
     .map(
       (p) => `
       <tr>
-        <td><code>${escapeHtml(p.id)}</code></td>
+        <td${titleAttr(p.id)}><code>${escapeHtml(p.id)}</code></td>
         <td>${escapeHtml(p.modality)}</td>
         <td>${escapeHtml(p.runtime)}</td>
         <td>${escapeHtml((p.quants || []).join(', ') || '—')}</td>
@@ -49,8 +50,8 @@ export async function renderCatalogPage(ctx: RenderCtx): Promise<void> {
     .map(
       (m) => `
       <tr>
-        <td><code>${escapeHtml(m.id)}</code></td>
-        <td>${escapeHtml(m.path || '—')}</td>
+        <td${titleAttr(m.id)}><code>${escapeHtml(m.id)}</code></td>
+        <td${titleAttr(m.path || '')}>${escapeHtml(m.path || '—')}</td>
         <td>${m.vramMb ?? 0}</td>
         <td>
           <button type="button" class="btn sm" data-load="${escapeHtml(m.id)}" data-vram="${m.vramMb ?? 0}">Load</button>
@@ -67,12 +68,12 @@ export async function renderCatalogPage(ctx: RenderCtx): Promise<void> {
     }</p>
     <div class="panel">
       <h2>Curated packs</h2>
-      <table class="data"><thead><tr><th>Id</th><th>Modality</th><th>Runtime</th><th>Quants</th><th>VRAM</th><th></th></tr></thead>
+      <table class="data-table"><thead><tr><th>Id</th><th>Modality</th><th>Runtime</th><th>Quants</th><th>VRAM</th><th></th></tr></thead>
       <tbody>${rows || '<tr><td colspan="6">No packs</td></tr>'}</tbody></table>
     </div>
     <div class="panel">
       <h2>Local models</h2>
-      <table class="data"><thead><tr><th>Id</th><th>Path</th><th>VRAM</th><th></th></tr></thead>
+      <table class="data-table"><thead><tr><th>Id</th><th>Path</th><th>VRAM</th><th></th></tr></thead>
       <tbody>${localRows || '<tr><td colspan="4">Empty registry</td></tr>'}</tbody></table>
     </div>
   `);

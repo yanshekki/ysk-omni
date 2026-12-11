@@ -1,4 +1,5 @@
 import { appRoot, escapeHtml, qs } from '../lib/dom';
+import { titleAttr } from '../lib/table-text';
 import { fmtTime } from '../lib/format';
 import { badgeMode, badgeStatus } from '../lib/badges';
 import { t, tf, tx } from '../i18n';
@@ -59,14 +60,14 @@ export async function renderChatsPage(ctx: RenderCtx): Promise<void> {
       (c) => `
     <tr>
       <td>
-        <div class="cell-primary mono">${escapeHtml(c.requestId)}</div>
-        <div class="cell-sub">${escapeHtml(c.apiKey?.name || '')} ${c.apiKey?.keyPrefix ? `· ${escapeHtml(c.apiKey.keyPrefix)}…` : ''}</div>
+        <div class="cell-primary mono"${titleAttr(c.requestId)}>${escapeHtml(c.requestId)}</div>
+        <div class="cell-sub"${titleAttr([c.apiKey?.name, c.apiKey?.keyPrefix].filter(Boolean).join(' · '))}>${escapeHtml(c.apiKey?.name || '')} ${c.apiKey?.keyPrefix ? `· ${escapeHtml(c.apiKey.keyPrefix)}…` : ''}</div>
       </td>
-      <td>${escapeHtml(c.model)}</td>
+      <td${titleAttr(c.model)}>${escapeHtml(c.model)}</td>
       <td>${badgeStatus(c.status)} ${badgeMode(c.policyMode || '-')}</td>
       <td class="muted">${c.documentCount ? `×${c.documentCount}` : '—'}</td>
-      <td class="chats-preview-cell"><div class="muted preview-text">${escapeHtml((c.promptPreview || '').slice(0, 120))}</div></td>
-      <td class="chats-preview-cell"><div class="muted preview-text">${escapeHtml((c.contentPreview || '').slice(0, 120))}</div></td>
+      <td class="chats-preview-cell"><div class="muted preview-text"${titleAttr(c.promptPreview || '')}>${escapeHtml((c.promptPreview || '').slice(0, 120))}</div></td>
+      <td class="chats-preview-cell"><div class="muted preview-text"${titleAttr(c.contentPreview || '')}>${escapeHtml((c.contentPreview || '').slice(0, 120))}</div></td>
       <td>${fmtTime(c.createdAt)}</td>
     </tr>`,
     )
