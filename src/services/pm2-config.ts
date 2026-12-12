@@ -143,8 +143,9 @@ function asRelativeLogPath(v: unknown, fallback: string): string {
 }
 
 /**
- * HTTP Admin PM2 PUT: keep restart/memory/instances/env (safe keys) but lock
- * process identity so a stolen session cannot run an arbitrary script.
+ * HTTP Admin PM2 PUT: drop identity fields so they cannot be attacker-set.
+ * Do not replace them with defaults here — merge with the saved config so an
+ * operator save of instances/memory does not rewrite script/cwd/name/watch.
  */
 export function sanitizeHttpPm2Input(
   input: Partial<Pm2RuntimeConfig> | Record<string, unknown> | null | undefined,
@@ -152,9 +153,8 @@ export function sanitizeHttpPm2Input(
   const raw = { ...(input || {}) } as Record<string, unknown>;
   delete raw.script;
   delete raw.cwd;
-  raw.name = PM2_APP_NAME_DEFAULT;
-  raw.script = defaultPm2Config().script;
-  raw.watch = false;
+  delete raw.name;
+  delete raw.watch;
   if (raw.env_extra != null) raw.env_extra = asHttpEnvExtra(raw.env_extra);
   if (raw.error_file != null) {
     raw.error_file = asRelativeLogPath(raw.error_file, defaultPm2Config().error_file);
@@ -163,6 +163,14 @@ export function sanitizeHttpPm2Input(
     raw.out_file = asRelativeLogPath(raw.out_file, defaultPm2Config().out_file);
   }
   return raw;
+}
+
+/** Apply an HTTP PUT onto already-saved config (Pm2Service.saveConfig). */
+export function mergeHttpPm2Config(
+  input: Partial<Pm2RuntimeConfig> | Record<string, unknown> | null | undefined,
+  current: Pm2RuntimeConfig,
+): Pm2RuntimeConfig {
+  return normalizePm2Config(sanitizeHttpPm2Input(input), current);
 }
 
 /** Normalize partial user input into a full config */

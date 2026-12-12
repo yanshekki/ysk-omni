@@ -10,6 +10,7 @@ import { pickPullFiles } from '../../src/services/hf/spec';
 import { adminPm2ConfigSchema } from '../../src/dto/admin.dto';
 import {
   isForbiddenPm2EnvKey,
+  mergeHttpPm2Config,
   normalizePm2Config,
   sanitizeHttpPm2Input,
 } from '../../src/services/pm2-config';
@@ -107,7 +108,7 @@ describe('F-03/F-04/F-17 Hugging Face pull hardening', () => {
 });
 
 describe('F-07 PM2 HTTP config narrowing', () => {
-  it('locks name/script/cwd/watch and strips dangerous env', () => {
+  it('drops identity fields from HTTP input and strips dangerous env', () => {
     expect(isForbiddenPm2EnvKey('NODE_OPTIONS')).toBe(true);
     expect(isForbiddenPm2EnvKey('LD_PRELOAD')).toBe(true);
     expect(isForbiddenPm2EnvKey('ENCRYPTION_KEY')).toBe(true);
@@ -124,10 +125,10 @@ describe('F-07 PM2 HTTP config narrowing', () => {
         PORT: '3850',
       },
     });
-    expect(sanitized.name).toBe('ysk-omni');
-    expect(sanitized.script).toBe('dist/server.js');
+    expect(sanitized.name).toBeUndefined();
+    expect(sanitized.script).toBeUndefined();
     expect(sanitized.cwd).toBeUndefined();
-    expect(sanitized.watch).toBe(false);
+    expect(sanitized.watch).toBeUndefined();
     expect(sanitized.instances).toBe(2);
     const cfg = normalizePm2Config(sanitized);
     expect(cfg.name).toBe('ysk-omni');
@@ -158,28 +159,64 @@ describe('F-07 PM2 HTTP config narrowing', () => {
     expect(saved.env_extra.PORT).toBe('3850');
   });
 
-  it('HTTP PUT cannot change cwd/script; keeps saved cwd when merging', () => {
+  it('HTTP PUT cannot set cwd/script/name/watch to attacker values', () => {
     const current = normalizePm2Config({
+      name: 'ysk-omni-lan',
       cwd: '/opt/ysk-omni',
-      script: 'dist/server.js',
+      script: 'custom-server.js',
+      watch: true,
       env_extra: { NODE_OPTIONS: '--max-old-space-size=8192' },
     });
-    const merged = normalizePm2Config(
-      sanitizeHttpPm2Input({
+    const merged = mergeHttpPm2Config(
+      {
+        name: 'other-app',
         cwd: '/tmp',
         script: '/tmp/evil.js',
-        watch: true,
+        watch: false,
         instances: 2,
         env_extra: { PORT: '3850', NODE_OPTIONS: '--require /tmp/x' },
-      }),
+      },
       current,
     );
+    expect(merged.name).toBe('ysk-omni-lan');
     expect(merged.cwd).toBe('/opt/ysk-omni');
-    expect(merged.script).toBe('dist/server.js');
-    expect(merged.watch).toBe(false);
+    expect(merged.script).toBe('custom-server.js');
+    expect(merged.watch).toBe(true);
     expect(merged.instances).toBe(2);
     expect(merged.env_extra.NODE_OPTIONS).toBeUndefined();
     expect(merged.env_extra.PORT).toBe('3850');
+  });
+
+  it('HTTP save keeps stored custom script, name, and watch when Admin form sends identity fields', () => {
+    const stored = normalizePm2Config({
+      name: 'ysk-omni-lan',
+      script: 'custom-server.js',
+      cwd: '/opt/ysk-omni',
+      watch: true,
+      instances: 1,
+      max_memory_restart: '512M',
+    });
+    const saved = mergeHttpPm2Config(
+      {
+        port: 3850,
+        name: 'ysk-omni',
+        script: 'dist/server.js',
+        cwd: '/tmp/attacker',
+        watch: false,
+        instances: 4,
+        max_memory_restart: '1G',
+        env_extra: { PORT: '3850', NODE_OPTIONS: '--require /tmp/x' },
+      },
+      stored,
+    );
+    expect(saved.name).toBe('ysk-omni-lan');
+    expect(saved.script).toBe('custom-server.js');
+    expect(saved.cwd).toBe('/opt/ysk-omni');
+    expect(saved.watch).toBe(true);
+    expect(saved.instances).toBe(4);
+    expect(saved.max_memory_restart).toBe('1G');
+    expect(saved.env_extra.NODE_OPTIONS).toBeUndefined();
+    expect(saved.env_extra.PORT).toBe('3850');
   });
 
   it('accepts the Admin PM2 form payload (script/cwd/name/watch present)', () => {
