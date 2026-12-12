@@ -1,4 +1,5 @@
 import { appRoot, escapeHtml } from '../lib/dom';
+import { titleAttr } from '../lib/table-text';
 import { t, tx } from '../i18n';
 import { mediaService } from '../services/media.service';
 import { bindShell, shell } from '../components/shell';
@@ -137,7 +138,7 @@ export async function renderMediaPage(ctx: RenderCtx): Promise<void> {
             ? `<button type="button" class="btn ghost sm" data-media-preview="${escapeHtml(a.id)}" data-media-mime="${escapeHtml(mime)}" data-media-name="${escapeHtml(fname)}" data-media-prompt="${escapeHtml(a.prompt || '')}" data-media-kind="${escapeHtml(a.kind || '')}">${escapeHtml(t('media.preview'))}</button>`
             : '';
           return `<tr>
-            <td class="mono">${escapeHtml(String(a.id).slice(0, 8))}…</td>
+            <td class="mono"${titleAttr(a.id)}>${escapeHtml(String(a.id).slice(0, 8))}…</td>
             <td>${escapeHtml(a.kind || '')}</td>
             <td>${escapeHtml(mime || '')}</td>
             <td>${escapeHtml(String(a.bytes ?? ''))}</td>
@@ -158,7 +159,7 @@ export async function renderMediaPage(ctx: RenderCtx): Promise<void> {
     ? jobs
         .map(
           (j) => `<tr>
-          <td class="mono">${escapeHtml(String(j.id).slice(0, 8))}…</td>
+          <td class="mono"${titleAttr(j.id)}>${escapeHtml(String(j.id).slice(0, 8))}…</td>
           <td>${escapeHtml(j.status || '')}</td>
           <td class="muted" title="${escapeHtml(j.prompt || '')}">${escapeHtml((j.prompt || '—').slice(0, 48))}</td>
           <td class="mono">${escapeHtml(j.result_asset_id ? String(j.result_asset_id).slice(0, 8) + '…' : '—')}</td>
@@ -187,7 +188,7 @@ export async function renderMediaPage(ctx: RenderCtx): Promise<void> {
         <span class="muted">(${assetsTotal})</span>
       </div>
       <div class="table-wrap">
-        <table class="data">
+        <table class="data-table">
           <thead><tr>
             <th>ID</th><th>${escapeHtml(t('media.kind'))}</th><th>MIME</th>
             <th>${escapeHtml(t('media.bytes'))}</th><th>${escapeHtml(t('media.provider'))}</th>
@@ -201,7 +202,7 @@ export async function renderMediaPage(ctx: RenderCtx): Promise<void> {
     <div class="panel" style="margin-top:1rem">
       <div class="panel-h"><strong>${escapeHtml(t('media.jobs'))}</strong></div>
       <div class="table-wrap">
-        <table class="data">
+        <table class="data-table">
           <thead><tr>
             <th>ID</th><th>${escapeHtml(t('media.status'))}</th>
             <th>${escapeHtml(t('media.prompt'))}</th><th>Asset</th>

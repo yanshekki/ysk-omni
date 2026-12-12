@@ -4,6 +4,22 @@ Newest first. Every version from 1.0.0 is grouped by category. `README.md` shows
 
 Entries come from git history, tags, and GitHub Releases.
 
+## 1.1.1 — 2026-12-11
+
+### Fixes
+
+- **Admin dark-theme contrast and thinking scroll:** Footer, focused inputs, and the queue dead-letter banner stay readable in Obsidian Dark (dedicated `--footer-*` and `--input-bg-focus` tokens instead of treating `--text-main` as a background). The thinking pane keeps `overflow-y: auto` / `overscroll-behavior: contain` and stays stuck to the latest line while streaming unless the user scrolls up.
+- **Ship curated catalog JSON with the published package:** `tsc` emits `dist/catalog/curated.json` (value-import plus `scripts/copy-catalog-json.cjs` after `tsc` in `npm run build` and `prepare.cjs`). Admin `GET /admin/api/catalog` no longer 500s with `ENOENT` on an npm install that has `dist/` but no `src/`.
+- **Admin table overflow:** Long table and list-row values (chat request ids, model ids, JSON previews, keys, catalog, media, audit, usage) stay on one line with CSS `text-overflow: ellipsis`. The full string is on a native `title` tooltip. Chat transcripts, thinking panes, and detail `.pre` blocks are not truncated.
+
+### Internal/CI
+
+- Bump the package version to 1.1.1, update Admin fixtures, and rebuild the Admin bundle so the sidebar shows v1.1.1.
+- Add packaging tests that fail if `dist/catalog/curated.json` is missing from the build or from `npm pack`, and Admin tests for table ellipsis plus hover titles.
+
+GitHub Release: https://github.com/yanshekki/ysk-omni/releases/tag/v1.1.1
+Compare: https://github.com/yanshekki/ysk-omni/compare/v1.1.0...v1.1.1
+
 ## 1.1.0 — 2026-12-06
 
 ### Features

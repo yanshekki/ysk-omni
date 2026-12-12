@@ -1,6 +1,5 @@
-import fs from 'node:fs';
-import path from 'node:path';
 import type { ModelModality, ModelRuntime } from '../services/hf/registry';
+import curatedFile from './curated.json';
 
 export type CuratedPack = {
   id: string;
@@ -16,17 +15,11 @@ type CuratedFile = { packs: CuratedPack[] };
 
 let cached: CuratedPack[] | null = null;
 
-export function curatedCatalogPath(): string {
-  const nextToJs = path.resolve(__dirname, 'curated.json');
-  if (fs.existsSync(nextToJs)) return nextToJs;
-  return path.resolve(__dirname, '..', '..', 'src', 'catalog', 'curated.json');
-}
-
+/** Value-import so `tsc` emits dist/catalog/curated.json (npm package omits src/). */
 export function loadCuratedPacks(): CuratedPack[] {
   if (cached) return cached;
-  const raw = fs.readFileSync(curatedCatalogPath(), 'utf8');
-  const parsed = JSON.parse(raw) as CuratedFile;
-  cached = Array.isArray(parsed.packs) ? parsed.packs : [];
+  const parsed = curatedFile as CuratedFile;
+  cached = Array.isArray(parsed.packs) ? parsed.packs.slice() : [];
   return cached;
 }
 

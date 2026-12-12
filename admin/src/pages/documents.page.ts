@@ -1,4 +1,5 @@
 import { appRoot, escapeHtml, qs } from '../lib/dom';
+import { titleAttr } from '../lib/table-text';
 import { fmtBytes, fmtTime } from '../lib/format';
 import { t, tf, tx } from '../i18n';
 import { documentsService } from '../services/documents.service';
@@ -59,9 +60,9 @@ export async function renderDocumentsPage(ctx: RenderCtx): Promise<void> {
     .map(
       (d) => `
     <tr>
-      <td><div class="cell-primary">${escapeHtml(d.originalName || d.id)}</div>
-        <div class="cell-sub mono">${escapeHtml(String(d.id).slice(0, 8))}…</div></td>
-      <td>${escapeHtml(d.mimeType || '—')}</td>
+      <td><div class="cell-primary"${titleAttr(d.originalName || d.id)}>${escapeHtml(d.originalName || d.id)}</div>
+        <div class="cell-sub mono"${titleAttr(d.id)}>${escapeHtml(String(d.id).slice(0, 8))}…</div></td>
+      <td${titleAttr(d.mimeType || '')}>${escapeHtml(d.mimeType || '—')}</td>
       <td>${fmtBytes(d.sizeBytes)}</td>
       <td>${escapeHtml(storageTypeLabel(d.storageType))}</td>
       <td>${escapeHtml(d.apiKey?.name || '—')}</td>
