@@ -16,6 +16,7 @@ import { documentService } from '../../services/document.service';
 import { mediaJobsService } from '../../services/media/media-jobs.service';
 import { mediaOrchestratorService } from '../../services/media/media-orchestrator.service';
 import { mediaStoreService } from '../../services/media/media-store.service';
+import { encryptionService } from '../../services/encryption.service';
 import {
   synthesizeSpeech,
   transcribeAudio,
@@ -184,7 +185,8 @@ export const adminMediaHandlers = {
     });
     if (!row) throw ExceptionFactory.notFound('Media asset');
     const full = path.join(mediaRoot(), row.storagePath);
-    const bytes = await fs.readFile(full);
+    const raw = await fs.readFile(full);
+    const bytes = encryptionService.decryptPackedOrPlain(raw);
     res.setHeader('Content-Type', row.mime);
     if (row.originalName) {
       res.setHeader(
@@ -667,7 +669,8 @@ async function resolveMediaSourceBytes(input: {
       );
     }
     const full = path.join(mediaRoot(), row.storagePath);
-    const bytes = await fs.readFile(full);
+    const raw = await fs.readFile(full);
+    const bytes = encryptionService.decryptPackedOrPlain(raw);
     return {
       bytes,
       mime: row.mime,

@@ -9,7 +9,9 @@ curl -sS http://127.0.0.1:3850/health
 curl -sS http://127.0.0.1:3850/ready
 ```
 
-`/ready` 檢查 SQLite，以及 `llama-server` 是否在 PATH。
+`/ready` 只回 **200** 或 **503**，正文為 `{ status, timestamp }`（不列出依賴名稱）。就緒條件是 SQLite。`/health` 仍是 `{ status: "ok" }`。
+
+預設仍綁 `HOST=0.0.0.0`，LAN 安裝可繼續用。唔好在沒有 TLS 反向代理時把 TCP **3850** 公開到互聯網。只聽本機：`HOST=127.0.0.1`。綁定全部介面時啟動會打警告。
 
 ## Node.js 執行時期
 
@@ -39,7 +41,9 @@ ysk-omni update --check
 ysk-omni update
 ```
 
-Admin → 系統狀態 → 套件可對比 npm／GitHub 並一鍵更新（API 會短暫中斷）。若預設 npm 快取（`~/.npm`）有權限問題（root 擁有的 `_cacache`、EEXIST／EACCES），更新會改用資料目錄下可寫的快取，不會用 sudo，也不會修理 `~/.npm`。安裝失敗時不會重啟閘道。
+Admin → 系統狀態 → 套件可對比 npm／GitHub 並一鍵更新（API 會短暫中斷）。HTTP 更新預設仍然開啟（`OMNI_HTTP_UPDATE=true`）；設 `false` 則只准 CLI。失敗時不再把命令 log 放進 JSON。若預設 npm 快取（`~/.npm`）有權限問題（root 擁有的 `_cacache`、EEXIST／EACCES），更新會改用資料目錄下可寫的快取，不會用 sudo，也不會修理 `~/.npm`。安裝失敗時不會重啟閘道。
+
+Admin → PM2 仍可管理 **ysk-omni**（重啟、實例、記憶體、連接埠、安全額外環境變數）。HTTP 不能改 `script`／`cwd`／`name`，並會剔除 `NODE_OPTIONS`／`LD_PRELOAD`／密鑰類變數。
 
 ## 連接埠被佔用
 

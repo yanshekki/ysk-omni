@@ -1,4 +1,4 @@
-import { isIP } from 'node:net';
+import { BlockList, isIP } from 'node:net';
 import { promises as dns } from 'node:dns';
 
 const BLOCKED_HOSTS = new Set([
@@ -9,6 +9,30 @@ const BLOCKED_HOSTS = new Set([
   'metadata.goog',
   'metadata',
 ]);
+
+const blockV4 = new BlockList();
+blockV4.addSubnet('0.0.0.0', 8, 'ipv4');
+blockV4.addSubnet('10.0.0.0', 8, 'ipv4');
+blockV4.addSubnet('127.0.0.0', 8, 'ipv4');
+blockV4.addSubnet('169.254.0.0', 16, 'ipv4');
+blockV4.addSubnet('172.16.0.0', 12, 'ipv4');
+blockV4.addSubnet('192.168.0.0', 16, 'ipv4');
+blockV4.addSubnet('100.64.0.0', 10, 'ipv4');
+blockV4.addSubnet('198.18.0.0', 15, 'ipv4');
+blockV4.addSubnet('224.0.0.0', 4, 'ipv4');
+
+const blockV6 = new BlockList();
+blockV6.addAddress('::1', 'ipv6');
+blockV6.addAddress('::', 'ipv6');
+blockV6.addSubnet('fc00::', 7, 'ipv6');
+blockV6.addSubnet('fe80::', 10, 'ipv6');
+blockV6.addSubnet('ff00::', 8, 'ipv6');
+blockV6.addSubnet('64:ff9b::', 96, 'ipv6');
+blockV6.addSubnet('64:ff9b:1::', 48, 'ipv6');
+blockV6.addSubnet('2002::', 16, 'ipv6');
+blockV6.addSubnet('2001:db8::', 32, 'ipv6');
+blockV6.addSubnet('100::', 64, 'ipv6');
+blockV6.addSubnet('2001::', 32, 'ipv6');
 
 function ipv4Octets(ip: string): number[] | null {
   const parts = ip.split('.');
@@ -29,6 +53,7 @@ export function isBlockedIp(ip: string): boolean {
 
   const kind = isIP(raw);
   if (kind === 4) {
+    if (blockV4.check(raw, 'ipv4')) return true;
     const o = ipv4Octets(raw);
     if (!o) return true;
     const [a, b] = o;
@@ -42,14 +67,42 @@ export function isBlockedIp(ip: string): boolean {
     return false;
   }
   if (kind === 6) {
+    if (blockV6.check(raw, 'ipv6')) return true;
     if (raw === '::1' || raw === '::') return true;
     if (raw.startsWith('fc') || raw.startsWith('fd')) return true;
     if (raw.startsWith('fe8') || raw.startsWith('fe9') || raw.startsWith('fea') || raw.startsWith('feb')) {
       return true;
     }
+    if (raw.startsWith('64:ff9b:')) return true;
+    if (raw.startsWith('2002:')) return true;
     return false;
   }
   return false;
+}
+
+/** Resolve hostname and return a single public address to connect to (pins DNS). */
+export async function resolvePublicConnectIp(
+  hostname: string,
+  lookup: typeof dns.lookup = dns.lookup,
+): Promise<{ address: string; family: 4 | 6 }> {
+  if (isIP(hostname)) {
+    if (isBlockedIp(hostname)) throw new Error('blocked ip');
+    return {
+      address: hostname,
+      family: isIP(hostname) === 6 ? 6 : 4,
+    };
+  }
+  const addrs = await lookup(hostname, { all: true, verbatim: true });
+  const list = Array.isArray(addrs) ? addrs : [addrs];
+  if (!list.length) throw new Error('dns empty');
+  for (const a of list) {
+    const addr = typeof a === 'string' ? a : a.address;
+    if (isBlockedIp(addr)) throw new Error(`blocked resolved ip ${addr}`);
+  }
+  const first = list[0]!;
+  const address = typeof first === 'string' ? first : first.address;
+  const fam = typeof first === 'string' ? isIP(first) : first.family;
+  return { address, family: fam === 6 ? 6 : 4 };
 }
 
 export function isBlockedHostname(hostname: string): boolean {

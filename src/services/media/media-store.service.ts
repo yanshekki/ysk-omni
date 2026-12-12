@@ -4,6 +4,7 @@ import path from 'node:path';
 import { prisma } from '../../config/database';
 import { env } from '../../config/env';
 import { ExceptionFactory } from '../../exceptions/exception.factory';
+import { encryptionService } from '../encryption.service';
 import { createId } from '../../utils/id';
 import { toPersistentApiKeyId } from '../../utils/api-key-id';
 import type { MediaKind } from './providers/media-provider.interface';
@@ -55,7 +56,9 @@ export function extForMime(mime: string): string {
 
 export class MediaStoreService {
   async ensureDir(): Promise<void> {
-    await fs.mkdir(mediaRoot(), { recursive: true });
+    const root = mediaRoot();
+    await fs.mkdir(root, { recursive: true, mode: 0o700 });
+    await fs.chmod(root, 0o700).catch(() => undefined);
   }
 
   async save(input: {
@@ -76,8 +79,10 @@ export class MediaStoreService {
     const ext = extForMime(input.mime);
     const rel = path.join(id.slice(0, 2), `${id}${ext}`);
     const full = path.join(mediaRoot(), rel);
-    await fs.mkdir(path.dirname(full), { recursive: true });
-    await fs.writeFile(full, input.bytes);
+    await fs.mkdir(path.dirname(full), { recursive: true, mode: 0o700 });
+    const packed = encryptionService.encryptToPacked(input.bytes);
+    await fs.writeFile(full, packed, { mode: 0o600 });
+    await fs.chmod(full, 0o600).catch(() => undefined);
 
     const checksumSha256 = createHash('sha256')
       .update(input.bytes)
@@ -126,7 +131,8 @@ export class MediaStoreService {
     });
     if (!row) throw ExceptionFactory.notFound('Media asset');
     const full = path.join(mediaRoot(), row.storagePath);
-    const bytes = await fs.readFile(full);
+    const raw = await fs.readFile(full);
+    const bytes = encryptionService.decryptPackedOrPlain(raw);
     return { bytes, mime: row.mime, originalName: row.originalName };
   }
 

@@ -40,19 +40,20 @@ describe('health routes', () => {
     expect(body.status).toBe('ok');
   });
 
-  it('GET /ready reflects database connectivity', async () => {
+  it('GET /ready reflects database connectivity without leaking checks', async () => {
     const res = await fetch(`${baseUrl}/ready`);
     const body = (await res.json()) as {
       status: string;
-      checks: { database: string };
+      checks?: unknown;
     };
     if (dbAvailable) {
       expect(res.status).toBe(200);
-      expect(body.checks.database).toBe('up');
+      expect(body.status).toBe('ready');
     } else {
       expect(res.status).toBe(503);
-      expect(body.checks.database).toBe('down');
+      expect(body.status).toBe('not_ready');
     }
+    expect(body.checks).toBeUndefined();
   });
 
   it('protected route rejects missing auth', async () => {

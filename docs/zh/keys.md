@@ -18,9 +18,12 @@ Admin OTP 工作階段對模型沒有限制（空白清單）。
 
 以 JSON 存在金鑰上。完整 id 比對（`echo`、`piper/lessac-high`、`org/repo:Q4_K_M`）。
 
-- 空白清單：不限制
-- 非空：對話、向量嵌入、圖像、影片、語音、轉錄、`GET /v1/models` 只准清單內 id
+- 空白清單：不限制（共用目錄——租戶 A 拉取後，租戶 B 預設也見得到，除非你設清單）
+- 非空：對話、向量嵌入、圖像、影片、語音、轉錄、`POST /v1/models/pull`、`GET /v1/models` 只准清單內 id
 - 不在清單 → **403** `model_not_allowed`
+- 可選：`OMNI_REQUIRE_CLIENT_ALLOWLIST=true` 要求**新建** client 金鑰必須填清單
+
+唔好把 **admin** API 金鑰發給應用。Admin 金鑰在 `/v1` 仍可讀任何文件（會審計）。設 `OMNI_V1_ADMIN_OWNER_SCOPE=true` 則只准自己的文件。跨租戶列表仍在 `/admin/api/documents`。
 
 ```bash
 ysk-omni key create -n app -r client -m safe --models echo,piper/lessac-high

@@ -56,6 +56,65 @@ const envSchema = z.object({
     .string()
     .default('true')
     .transform((v) => v === 'true' || v === '1'),
+  /**
+   * Client keys may POST /v1/models/pull (current behaviour). Set false to
+   * require an admin key; Admin catalog pull is unchanged.
+   */
+  OMNI_CLIENT_MODEL_PULL: z
+    .string()
+    .default('true')
+    .transform((v) => v === 'true' || v === '1'),
+  /**
+   * Chat/embeddings auto-spawn a registered engine (current behaviour).
+   * Set false to require Admin load first; already-loaded engines still serve.
+   */
+  OMNI_AUTO_LOAD_ENGINE: z
+    .string()
+    .default('true')
+    .transform((v) => v === 'true' || v === '1'),
+  /** When true, new client keys must set a non-empty allowedModels list. */
+  OMNI_REQUIRE_CLIENT_ALLOWLIST: z
+    .string()
+    .default('false')
+    .transform((v) => v === 'true' || v === '1'),
+  /**
+   * When true, Admin OTP sessions only work from the login IP.
+   * Default false so the existing Admin UI keeps working behind NAT/proxy.
+   */
+  OMNI_ADMIN_SESSION_BIND_IP: z
+    .string()
+    .default('false')
+    .transform((v) => v === 'true' || v === '1'),
+  /**
+   * When true, admin API keys on /v1 are owner-scoped like client keys.
+   * Default false preserves Admin /v1 cross-tenant document access.
+   */
+  OMNI_V1_ADMIN_OWNER_SCOPE: z
+    .string()
+    .default('false')
+    .transform((v) => v === 'true' || v === '1'),
+  /** Admin HTTP one-click update. Default on so existing operators can still update. */
+  OMNI_HTTP_UPDATE: z
+    .string()
+    .default('true')
+    .transform((v) => v === 'true' || v === '1'),
+  /** Per-file Hugging Face pull cap for non-GGUF snapshot weights (bytes). Default 8 GiB. */
+  OMNI_PULL_MAX_BYTES: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(8 * 1024 * 1024 * 1024),
+  /**
+   * Per-file cap for GGUF pulls. Default 128 GiB so 32B/70B single-file
+   * quants that worked in v1.1.2 still download, while unbounded streams abort.
+   */
+  OMNI_PULL_MAX_GGUF_BYTES: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(128 * 1024 * 1024 * 1024),
+  /** Idle timeout for a Hugging Face download socket (ms). */
+  OMNI_PULL_TIMEOUT_MS: z.coerce.number().int().positive().default(600_000),
 
   CORS_ORIGINS: z.string().default('http://localhost:3850,http://127.0.0.1:3850'),
   RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(60_000),

@@ -10,6 +10,10 @@ If the key has an allowlist, the list is that allowlist intersected with the cat
 
 `GET /v1/models/:id` returns one id, or 404 / 403 `model_not_allowed`.
 
+`POST /v1/models/pull` streams NDJSON and remains usable with a **client** key by default (size/time caps, audit, `allowedModels` if set). Admin catalog pull is unchanged. Set `OMNI_CLIENT_MODEL_PULL=false` to require an admin key.
+
+Chat and embeddings still auto-load a **registered** local engine unless you set `OMNI_AUTO_LOAD_ENGINE=false`.
+
 ## Chat
 
 | Method | Path | Notes |
@@ -76,7 +80,7 @@ Output format: request `png` / `jpeg` / `mp3` / `wav` / `mp4` as supported; the 
 | Method | Path |
 |--------|------|
 | GET | `/health` |
-| GET | `/ready` | Database + text engine (`llama-server` or `mlx_lm.server` on PATH) |
+| GET | `/ready` | 200/503 with `{ status, timestamp }` only |
 
 ## Errors
 

@@ -12,12 +12,21 @@ import type { UpdateProgress } from '../interfaces/update-progress.type';
 import type { UpdateResult } from '../interfaces/update-result.interface';
 import type { VersionInfo } from '../interfaces/version-info.interface';
 import type { VersionStatus } from '../interfaces/version-status.type';
+import { logger } from '../utils/logger';
 import {
   commandErrorDetail,
   isNpmCliCommand,
   isNpmPackageInstallFailure,
   runNpmCliCommand,
 } from './update-npm-cache';
+
+/** HTTP Admin must not echo command logs (paths, npm output). CLI still uses full log. */
+export function publicUpdateResult<T extends { log?: string[] }>(
+  result: T,
+): Omit<T, 'log'> {
+  const { log: _log, ...rest } = result;
+  return rest;
+}
 
 
 const PRISMA_VERSION = '6.19.3';
@@ -608,7 +617,8 @@ export class UpdateService {
           );
         }
       }
-      throw ExceptionFactory.internal(`Update failed: ${msg}`, { log });
+      logger.error({ err: e, steps: log.length }, 'Update failed');
+      throw ExceptionFactory.internal(`Update failed: ${msg}`);
     } finally {
       this.updating = false;
     }

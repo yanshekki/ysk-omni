@@ -1,22 +1,81 @@
 import fs from 'node:fs';
 import https from 'node:https';
 import path from 'node:path';
-import { parseHfSpec, pickPullFiles, listQuants } from './spec';
+import { parseHfSpec, pickPullFiles, listQuants, maxBytesForPullFile } from './spec';
 
 export type HubFile = { path: string; size?: number };
 
-function hfHeaders(): Record<string, string> {
-  const token = process.env.HF_TOKEN?.trim();
+const HF_JSON_TIMEOUT_MS = 30_000;
+const HF_JSON_MAX_BYTES = 8 * 1024 * 1024;
+const HF_REDIRECT_MAX = 8;
+
+function pullTimeoutMs(): number {
+  const n = Number(process.env.OMNI_PULL_TIMEOUT_MS);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 600_000;
+}
+
+function pullMaxBytes(dest: string): number {
+  return maxBytesForPullFile(dest);
+}
+
+export function isHuggingFaceHost(hostname: string): boolean {
+  const h = hostname.trim().toLowerCase().replace(/\.$/, '');
+  return (
+    h === 'huggingface.co' ||
+    h.endsWith('.huggingface.co') ||
+    h === 'hf.co' ||
+    h.endsWith('.hf.co')
+  );
+}
+
+/** Authorization is only sent to huggingface.co / hf.co — never to redirect CDNs. */
+export function hfHeadersForUrl(url: string): Record<string, string> {
   const h: Record<string, string> = { 'User-Agent': 'ysk-omni' };
-  if (token) h.Authorization = `Bearer ${token}`;
+  let host = '';
+  try {
+    host = new URL(url).hostname;
+  } catch {
+    return h;
+  }
+  const token = process.env.HF_TOKEN?.trim();
+  if (token && isHuggingFaceHost(host)) {
+    h.Authorization = `Bearer ${token}`;
+  }
   return h;
+}
+
+export function resolveUnderDestRoot(destRoot: string, relPath: string): string {
+  const root = path.resolve(destRoot);
+  const normalized = String(relPath || '').replace(/\\/g, '/');
+  if (
+    !normalized ||
+    normalized.includes('\0') ||
+    /(^|\/)\.\.(\/|$)/.test(normalized)
+  ) {
+    throw new Error('unsafe Hugging Face file path');
+  }
+  const full = path.resolve(root, normalized);
+  const rel = path.relative(root, full);
+  if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) {
+    throw new Error('unsafe Hugging Face file path');
+  }
+  return full;
 }
 
 function getJson(url: string): Promise<unknown> {
   return new Promise((resolve, reject) => {
-    const req = https.get(url, { headers: hfHeaders() }, (res) => {
+    const req = https.get(url, { headers: hfHeadersForUrl(url) }, (res) => {
       const chunks: Buffer[] = [];
-      res.on('data', (c) => chunks.push(c as Buffer));
+      let n = 0;
+      res.on('data', (c: Buffer) => {
+        n += c.length;
+        if (n > HF_JSON_MAX_BYTES) {
+          req.destroy();
+          reject(new Error('HF JSON too large'));
+          return;
+        }
+        chunks.push(c);
+      });
       res.on('end', () => {
         const body = Buffer.concat(chunks).toString('utf8');
         if ((res.statusCode || 0) >= 400) {
@@ -31,6 +90,10 @@ function getJson(url: string): Promise<unknown> {
       });
     });
     req.on('error', reject);
+    req.setTimeout(HF_JSON_TIMEOUT_MS, () => {
+      req.destroy();
+      reject(new Error('Hugging Face request timed out'));
+    });
   });
 }
 
@@ -106,7 +169,7 @@ export async function pullModel(
     const skipped: PullProgress = {
       status: 'skipped',
       model: specRaw,
-      reason: 'no GGUF, whisper, or diffusion weights in repo',
+      reason: 'no GGUF, whisper, or diffusion weights in repo (or files exceed size cap)',
     };
     emit(skipped);
     return skipped;
@@ -124,9 +187,22 @@ export async function pullModel(
       .split('/')
       .map((p) => encodeURIComponent(p))
       .join('/')}`;
-    const dest = snapshot
-      ? path.join(destRoot, file.path)
-      : path.join(destRoot, path.basename(file.path));
+    let dest: string;
+    try {
+      dest = snapshot
+        ? resolveUnderDestRoot(destRoot, file.path)
+        : path.join(destRoot, path.basename(file.path));
+    } catch (err) {
+      const reason = err instanceof Error ? err.message : String(err);
+      const skipped: PullProgress = {
+        status: 'skipped',
+        model: specRaw,
+        file: file.path,
+        reason,
+      };
+      emit(skipped);
+      return skipped;
+    }
     fs.mkdirSync(path.dirname(dest), { recursive: true });
     try {
       await downloadResume(url, dest, (bytes, total) => {
@@ -163,30 +239,56 @@ export async function pullModel(
   return done;
 }
 
-function downloadResume(
+function unlinkQuiet(dest: string): void {
+  try {
+    fs.unlinkSync(dest);
+  } catch {
+    /* ignore */
+  }
+}
+
+export function downloadResume(
   url: string,
   dest: string,
   onBytes: (bytes: number, total?: number) => void,
+  hops = 0,
 ): Promise<void> {
+  const maxBytes = pullMaxBytes(dest);
+  const timeoutMs = pullTimeoutMs();
   return new Promise((resolve, reject) => {
-    const existing = fs.existsSync(dest) ? fs.statSync(dest).size : 0;
-    const headers = hfHeaders();
+    let existing = fs.existsSync(dest) ? fs.statSync(dest).size : 0;
+    if (existing > maxBytes) {
+      unlinkQuiet(dest);
+      reject(new Error('existing partial file exceeds size cap'));
+      return;
+    }
+    const headers = hfHeadersForUrl(url);
     if (existing > 0) headers.Range = `bytes=${existing}-`;
     const req = https.get(url, { headers }, (res) => {
       if (res.statusCode && res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
         res.resume();
-        const next = new URL(res.headers.location, url).toString();
-        downloadResume(next, dest, onBytes).then(resolve, reject);
+        if (hops >= HF_REDIRECT_MAX) {
+          reject(new Error('too many redirects'));
+          return;
+        }
+        let next: URL;
+        try {
+          next = new URL(res.headers.location, url);
+        } catch {
+          reject(new Error('invalid redirect'));
+          return;
+        }
+        if (next.protocol !== 'https:') {
+          reject(new Error('redirect not https'));
+          return;
+        }
+        downloadResume(next.toString(), dest, onBytes, hops + 1).then(resolve, reject);
         return;
       }
       if (res.statusCode === 416) {
         res.resume();
-        try {
-          fs.unlinkSync(dest);
-        } catch {
-          /* ignore */
-        }
-        downloadResume(url, dest, onBytes).then(resolve, reject);
+        unlinkQuiet(dest);
+        downloadResume(url, dest, onBytes, hops).then(resolve, reject);
         return;
       }
       if ((res.statusCode || 0) >= 400) {
@@ -196,17 +298,44 @@ function downloadResume(
       const totalHeader = res.headers['content-length'];
       const extra = totalHeader ? Number(totalHeader) : undefined;
       const total = extra != null ? extra + (res.statusCode === 206 ? existing : 0) : undefined;
+      if (total != null && total > maxBytes) {
+        res.resume();
+        unlinkQuiet(dest);
+        reject(new Error('download exceeds size cap'));
+        return;
+      }
       const flags = res.statusCode === 206 ? 'a' : 'w';
+      if (res.statusCode !== 206) existing = 0;
       const out = fs.createWriteStream(dest, { flags });
-      let bytes = res.statusCode === 206 ? existing : 0;
+      let bytes = existing;
+      let aborted = false;
+      const fail = (err: Error) => {
+        if (aborted) return;
+        aborted = true;
+        res.destroy();
+        out.destroy();
+        unlinkQuiet(dest);
+        reject(err);
+      };
       res.on('data', (c: Buffer) => {
         bytes += c.length;
+        if (bytes > maxBytes) {
+          fail(new Error('download exceeds size cap'));
+          return;
+        }
         onBytes(bytes, total);
       });
       res.pipe(out);
-      out.on('finish', () => resolve());
-      out.on('error', reject);
+      out.on('finish', () => {
+        if (!aborted) resolve();
+      });
+      out.on('error', (err) => fail(err instanceof Error ? err : new Error(String(err))));
     });
     req.on('error', reject);
+    req.setTimeout(timeoutMs, () => {
+      req.destroy();
+      unlinkQuiet(dest);
+      reject(new Error('download timed out'));
+    });
   });
 }

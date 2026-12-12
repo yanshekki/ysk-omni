@@ -5,6 +5,7 @@ import {
   adminIdParamSchema,
   adminIpBanSchema,
   adminListQuerySchema,
+  adminPm2ConfigSchema,
   adminUpdateKeySchema,
   adminUpdateSettingsSchema,
 } from '../dto/admin.dto';
@@ -32,6 +33,7 @@ import {
   adminApiLimiter,
   chatBurstLimiter,
   chatRateLimiter,
+  otpLoginLimiter,
 } from '../middlewares/rate-limit.middleware';
 
 const router = Router();
@@ -53,6 +55,7 @@ router.use(adminApiLimiter);
 // Public: OTP → session (rate-limited via global + burst helpers)
 router.post(
   '/auth/login',
+  otpLoginLimiter,
   chatRateLimiter,
   chatBurstLimiter,
   validate(adminOtpLoginSchema, 'body'),
@@ -251,7 +254,11 @@ router.post('/pm2/reload', adminController.pm2Reload);
 router.get('/pm2/logs', adminController.pm2Logs);
 router.post('/pm2/logs/clear', adminController.pm2ClearLogs);
 router.get('/pm2/config', adminController.pm2GetConfig);
-router.put('/pm2/config', adminController.pm2SaveConfig);
+router.put(
+  '/pm2/config',
+  validate(adminPm2ConfigSchema, 'body'),
+  adminController.pm2SaveConfig,
+);
 router.post('/pm2/config/reset', adminController.pm2ResetConfig);
 router.post('/pm2/switch', adminController.pm2Switch);
 

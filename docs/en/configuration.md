@@ -9,7 +9,7 @@ Default `NODE_ENV` is **production**. Use `development` only for local coding.
 | Variable | Meaning |
 |----------|---------|
 | `PORT` | Default **3850** |
-| `HOST` | Bind address (`0.0.0.0`) |
+| `HOST` | Bind address (default **`0.0.0.0`**, unchanged). Use `127.0.0.1` for local-only. Do not publish TCP 3850 without TLS. |
 | `DATABASE_URL` | SQLite, e.g. `file:../data/gateway.db` (relative to `prisma/`) |
 | `ENCRYPTION_KEY` | 32-byte key: `openssl rand -base64 32` |
 | `ADMIN_BOOTSTRAP_KEY` | Optional first admin secret |
@@ -20,6 +20,15 @@ Default `NODE_ENV` is **production**. Use `development` only for local coding.
 | `BODY_LIMIT` / `UPLOAD_MAX_BYTES` / `DOCUMENT_DB_MAX_BYTES` | Size caps |
 | `ADMIN_PANEL_ENABLED` | Hard-disable `/admin` (restart). Runtime: `ysk-omni admin on\|off` |
 | `PM2_ADMIN_ENABLED` | Allow Admin to control PM2 |
+| `OMNI_CLIENT_MODEL_PULL` | Default **true**: client keys may `POST /v1/models/pull`. `false` = admin keys only |
+| `OMNI_AUTO_LOAD_ENGINE` | Default **true**: chat/embeddings load a registered model. `false` = Admin load first (already-loaded engines still serve) |
+| `OMNI_REQUIRE_CLIENT_ALLOWLIST` | Default **false**. `true` = new client keys must set `allowedModels` |
+| `OMNI_ADMIN_SESSION_BIND_IP` | Default **false**. `true` = OTP sessions only from the login IP |
+| `OMNI_V1_ADMIN_OWNER_SCOPE` | Default **false** (admin `/v1` keys can still read any document). `true` = owner-scope like client keys |
+| `OMNI_HTTP_UPDATE` | Default **true**. `false` = disable Admin one-click update (CLI still works) |
+| `OMNI_PULL_MAX_BYTES` | Hugging Face per-file cap for non-GGUF snapshot weights (default 8 GiB) |
+| `OMNI_PULL_MAX_GGUF_BYTES` | Hugging Face per-file cap for GGUF (default 128 GiB; 32B/70B single-file quants still pull) |
+| `OMNI_PULL_TIMEOUT_MS` | Hugging Face download idle timeout (default 600000) |
 
 ## Engines and workers
 

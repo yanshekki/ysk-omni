@@ -171,11 +171,20 @@ export class DocumentService {
     const isAdmin =
       isSyntheticApiKeyId(apiKeyId) ||
       String(actorKey?.role || '').toLowerCase() === ROLES.ADMIN;
-    if (isAdmin) {
+    if (isAdmin && !env.OMNI_V1_ADMIN_OWNER_SCOPE) {
       doc = await prisma.document.findFirst({
         where: { id: documentId, deletedAt: null },
       });
-      if (doc) return doc;
+      if (doc) {
+        await auditService.log({
+          apiKeyId: owner,
+          action: AUDIT_ACTIONS.DOCUMENT_ADMIN_READ,
+          resource: 'document',
+          resourceId: documentId,
+          meta: { ownerApiKeyId: doc.apiKeyId },
+        });
+        return doc;
+      }
     }
 
     throw ExceptionFactory.notFound('Document');

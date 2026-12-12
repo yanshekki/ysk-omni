@@ -48,6 +48,16 @@ async function bootstrap(): Promise<void> {
       { host: env.HOST, port: env.PORT, env: env.NODE_ENV, omniHome: home },
       'YSK Omni gateway listening',
     );
+    if (env.HOST === '0.0.0.0' || env.HOST === '::' || env.HOST === '*') {
+      logger.warn(
+        {
+          host: env.HOST,
+          port: env.PORT,
+          hint: 'Put a TLS reverse proxy in front for production. Do not expose TCP 3850 to the public internet. Bind 127.0.0.1 if you only need local access (HOST=127.0.0.1).',
+        },
+        'Gateway is bound to all interfaces without application TLS',
+      );
+    }
   });
 
   server.on('error', (err: NodeJS.ErrnoException) => {

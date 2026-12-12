@@ -104,19 +104,16 @@ export function createApp() {
 
   app.use(
     helmet({
-      // Admin SPA: same-origin JS + Google Fonts. No inline scripts (boot.js loads app.js).
+      // Admin SPA: same-origin JS + local fonts. Inline styles remain because
+      // the Admin UI sets width/layout via element style attributes.
       contentSecurityPolicy: {
         useDefaults: true,
         directives: {
           'default-src': ["'self'"],
           'script-src': ["'self'"],
-          'style-src': ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
-          'style-src-elem': [
-            "'self'",
-            "'unsafe-inline'",
-            'https://fonts.googleapis.com',
-          ],
-          'font-src': ["'self'", 'data:', 'https://fonts.gstatic.com'],
+          'style-src': ["'self'", "'unsafe-inline'"],
+          'style-src-elem': ["'self'", "'unsafe-inline'"],
+          'font-src': ["'self'", 'data:'],
           'img-src': ["'self'", 'data:', 'blob:'],
           // Media library lightbox uses blob: object URLs for <video>/<audio>
           'media-src': ["'self'", 'blob:'],

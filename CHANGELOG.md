@@ -4,6 +4,26 @@ Newest first. Every version from 1.0.0 is grouped by category. `README.md` shows
 
 Entries come from git history, tags, and GitHub Releases.
 
+## Unreleased
+
+### Security
+
+- **Model pull (F-01 / F-03 / F-04 / F-17):** `POST /v1/models/pull` stays available to client keys by default. Pulls are audited, honor a non-empty `allowedModels` list, cap non-GGUF snapshot files at 8 GiB (`OMNI_PULL_MAX_BYTES`) and GGUF at 128 GiB (`OMNI_PULL_MAX_GGUF_BYTES`) so 32B/70B single-file quants still pull, abort oversized or timed-out downloads, strip `HF_TOKEN` on non-Hugging-Face redirects, and reject `..` snapshot paths. Set `OMNI_CLIENT_MODEL_PULL=false` to require an admin key.
+- **Engine autoload (F-02):** Chat and embeddings still auto-load an already registered model (default `OMNI_AUTO_LOAD_ENGINE=true`). Set `false` to require Admin load first; an already loaded engine still serves.
+- **Bind / Admin panel (F-05):** Default `HOST=0.0.0.0` and `ADMIN_PANEL_ENABLED=true` are unchanged. Binding all interfaces now logs a warning to put TLS in front and not expose TCP 3850.
+- **HTTP update (F-06):** Admin one-click update stays enabled (`OMNI_HTTP_UPDATE=true`). Failed updates no longer return command logs in JSON. Set `OMNI_HTTP_UPDATE=false` to CLI-only.
+- **PM2 config (F-07):** HTTP PUT still updates the `ysk-omni` app (instances, memory, restart, safe `env_extra`). HTTP cannot set `script`, `cwd`, `name`, or `watch` to a new value; already-saved identity fields are kept on both read and save. `NODE_OPTIONS` / `LD_PRELOAD` / secret env keys are stripped from HTTP input.
+- **Vision SSRF (F-08):** Remote image fetch pins the resolved public IP and blocks NAT64, 6to4, ULA, and extra IPv6 prefixes.
+- **Media at rest (F-09):** New media files are AES-256-GCM with mode `0600`. Existing plaintext media still reads.
+- **Admin sessions (F-10):** TTL stays 12 hours and the token stays in `sessionStorage`. IP mismatches are audited; optional `OMNI_ADMIN_SESSION_BIND_IP=true` rejects them.
+- **Auth CPU (F-11):** API key and OTP scrypt verification is async with a parallel cap. OTP login has a dedicated limiter.
+- **Kokoro install (F-12):** Docker publishes `127.0.0.1:8880:8880`.
+- **Documents (F-13):** Client keys stay owner-scoped. Admin keys on `/v1` can still read any document; those reads are audited. `OMNI_V1_ADMIN_OWNER_SCOPE=true` makes admin keys owner-scoped too. Do not give admin keys to apps.
+- **Shared catalog (F-14):** Empty `allowedModels` still means all models. `OMNI_REQUIRE_CLIENT_ALLOWLIST=true` requires a list on new client keys.
+- **Admin system (F-15):** `GET /admin/api/system` no longer returns the absolute `storageDir`.
+- **`/ready` (F-16):** Unauthenticated ready returns only `status` and `timestamp` (200/503).
+- **CSP (F-18):** Google Fonts origins removed. `'unsafe-inline'` remains for Admin element styles.
+
 ## 1.1.2 — 2026-12-12
 
 ### Fixes
