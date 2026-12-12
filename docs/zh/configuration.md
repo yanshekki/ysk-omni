@@ -29,6 +29,7 @@
 | `OMNI_PULL_MAX_BYTES` | 非 GGUF 快照單檔上限（預設 8 GiB） |
 | `OMNI_PULL_MAX_GGUF_BYTES` | GGUF 單檔上限（預設 128 GiB；32B／70B 單檔仍可拉） |
 | `OMNI_PULL_TIMEOUT_MS` | Hugging Face 下載閒置逾時（預設 600000） |
+| `OMNI_PULL_MAX_DURATION_MS` | Hugging Face 下載總時限（預設 86400000＝24 小時）。閒置逾時仍然生效。 |
 
 ## 引擎與 worker
 

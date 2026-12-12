@@ -136,10 +136,41 @@ function asHttpEnvExtra(v: unknown): Record<string, string> {
   return out;
 }
 
-function asRelativeLogPath(v: unknown, fallback: string): string {
-  const s = asString(v, fallback).replace(/\\/g, '/').trim() || fallback;
-  if (s.includes('..') || s.includes('\0') || path.isAbsolute(s)) return fallback;
+/**
+ * HTTP may keep an already-saved absolute log path (round-trip from Admin).
+ * It may not set a *new* absolute path or `..`.
+ */
+function asHttpLogPath(v: unknown, current: string, fallback: string): string {
+  const keep = current || fallback;
+  if (v == null || v === '') return keep;
+  const s = String(v).replace(/\\/g, '/').trim() || keep;
+  if (s === current) return current;
+  if (s.includes('..') || s.includes('\0') || path.isAbsolute(s)) return keep;
   return s;
+}
+
+/**
+ * HTTP cannot add, change, or delete process-injection / secret env keys.
+ * Allowed keys from the Admin form replace the previous allowed set.
+ */
+export function mergeHttpEnvExtra(
+  incoming: unknown,
+  current: Record<string, string>,
+): Record<string, string> {
+  const next: Record<string, string> = {};
+  for (const [k, v] of Object.entries(current)) {
+    if (isForbiddenPm2EnvKey(k)) next[k] = v;
+  }
+  if (incoming === undefined) {
+    for (const [k, v] of Object.entries(current)) {
+      if (!isForbiddenPm2EnvKey(k)) next[k] = v;
+    }
+    return next;
+  }
+  for (const [k, v] of Object.entries(asHttpEnvExtra(incoming))) {
+    next[k] = v;
+  }
+  return next;
 }
 
 /**
@@ -149,18 +180,28 @@ function asRelativeLogPath(v: unknown, fallback: string): string {
  */
 export function sanitizeHttpPm2Input(
   input: Partial<Pm2RuntimeConfig> | Record<string, unknown> | null | undefined,
+  current?: Pm2RuntimeConfig,
 ): Record<string, unknown> {
   const raw = { ...(input || {}) } as Record<string, unknown>;
+  const defaults = defaultPm2Config();
   delete raw.script;
   delete raw.cwd;
   delete raw.name;
   delete raw.watch;
   if (raw.env_extra != null) raw.env_extra = asHttpEnvExtra(raw.env_extra);
   if (raw.error_file != null) {
-    raw.error_file = asRelativeLogPath(raw.error_file, defaultPm2Config().error_file);
+    raw.error_file = asHttpLogPath(
+      raw.error_file,
+      current?.error_file || defaults.error_file,
+      defaults.error_file,
+    );
   }
   if (raw.out_file != null) {
-    raw.out_file = asRelativeLogPath(raw.out_file, defaultPm2Config().out_file);
+    raw.out_file = asHttpLogPath(
+      raw.out_file,
+      current?.out_file || defaults.out_file,
+      defaults.out_file,
+    );
   }
   return raw;
 }
@@ -170,7 +211,13 @@ export function mergeHttpPm2Config(
   input: Partial<Pm2RuntimeConfig> | Record<string, unknown> | null | undefined,
   current: Pm2RuntimeConfig,
 ): Pm2RuntimeConfig {
-  return normalizePm2Config(sanitizeHttpPm2Input(input), current);
+  const merged = normalizePm2Config(sanitizeHttpPm2Input(input, current), current);
+  const incomingExtra =
+    input && typeof input === 'object' && input !== null && 'env_extra' in input
+      ? (input as { env_extra?: unknown }).env_extra
+      : undefined;
+  merged.env_extra = mergeHttpEnvExtra(incomingExtra, current.env_extra);
+  return merged;
 }
 
 /** Normalize partial user input into a full config */

@@ -104,15 +104,17 @@ export function createApp() {
 
   app.use(
     helmet({
-      // Admin SPA: same-origin JS + local fonts. Inline styles remain because
-      // the Admin UI sets width/layout via element style attributes.
+      // Admin SPA: same-origin JS + local fonts. Element style attributes stay
+      // on style-src-attr because the Admin UI sets width/layout inline.
+      // style-src-elem is 'self' only (no inline <style> blocks).
       contentSecurityPolicy: {
         useDefaults: true,
         directives: {
           'default-src': ["'self'"],
           'script-src': ["'self'"],
-          'style-src': ["'self'", "'unsafe-inline'"],
-          'style-src-elem': ["'self'", "'unsafe-inline'"],
+          'style-src': ["'self'"],
+          'style-src-elem': ["'self'"],
+          'style-src-attr': ["'unsafe-inline'"],
           'font-src': ["'self'", 'data:'],
           'img-src': ["'self'", 'data:', 'blob:'],
           // Media library lightbox uses blob: object URLs for <video>/<audio>

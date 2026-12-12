@@ -7176,10 +7176,12 @@ async function renderPm2() {
         </div>
       </div>
       <div class="panel-pad">
+        <p class="muted" style="margin:0 0 10px;font-size:0.82rem">${escapeHtml(t('pm2.identityLockedHint'))}</p>
+        <p class="muted" style="margin:0 0 10px;font-size:0.82rem">${escapeHtml(t('pm2.reservedEnvHint'))}</p>
         <div class="form-grid pm2-config-form">
-          <label>${escapeHtml(t('pm2.fieldName'))}<input id="pm2-cfg-name" value="${escapeHtml(cfg.name || '')}" /></label>
-          <label>${escapeHtml(t('pm2.fieldScript'))}<input id="pm2-cfg-script" value="${escapeHtml(cfg.script || 'dist/server.js')}" /></label>
-          <label>${escapeHtml(t('pm2.fieldCwd'))}<input id="pm2-cfg-cwd" value="${escapeHtml(cfg.cwd || '')}" placeholder="${escapeHtml(t('pm2.phCwd'))}" /></label>
+          <label>${escapeHtml(t('pm2.fieldName'))}<input id="pm2-cfg-name" value="${escapeHtml(cfg.name || '')}" readonly /></label>
+          <label>${escapeHtml(t('pm2.fieldScript'))}<input id="pm2-cfg-script" value="${escapeHtml(cfg.script || 'dist/server.js')}" readonly /></label>
+          <label>${escapeHtml(t('pm2.fieldCwd'))}<input id="pm2-cfg-cwd" value="${escapeHtml(cfg.cwd || '')}" placeholder="${escapeHtml(t('pm2.phCwd'))}" readonly /></label>
           <label>${escapeHtml(t('pm2.fieldInstances'))}<input id="pm2-cfg-instances" value="${escapeHtml(String(cfg.instances ?? 1))}" placeholder="${escapeHtml(t('pm2.phInstances'))}" /></label>
           <label>${escapeHtml(t('pm2.fieldExecMode'))}
             <select id="pm2-cfg-exec">
@@ -7201,7 +7203,7 @@ async function renderPm2() {
             </select>
           </label>
           <label class="check"><input type="checkbox" id="pm2-cfg-autorestart" ${cfg.autorestart !== false ? 'checked' : ''}/> ${escapeHtml(t('pm2.fieldAutorestart'))}</label>
-          <label class="check"><input type="checkbox" id="pm2-cfg-watch" ${cfg.watch ? 'checked' : ''}/> ${escapeHtml(t('pm2.fieldWatch'))}</label>
+          <label class="check"><input type="checkbox" id="pm2-cfg-watch" ${cfg.watch ? 'checked' : ''} disabled/> ${escapeHtml(t('pm2.fieldWatch'))}</label>
           <label class="check"><input type="checkbox" id="pm2-cfg-mergelogs" ${cfg.merge_logs !== false ? 'checked' : ''}/> ${escapeHtml(t('pm2.fieldMergeLogs'))}</label>
           <label class="check"><input type="checkbox" id="pm2-cfg-time" ${cfg.time !== false ? 'checked' : ''}/> ${escapeHtml(t('pm2.fieldTime'))}</label>
           <label class="full">${escapeHtml(t('pm2.fieldEnvExtra'))}<textarea id="pm2-cfg-envextra" rows="4" placeholder="${escapeHtml(t('pm2.phEnv'))}">${escapeHtml(envExtraText)}</textarea></label>

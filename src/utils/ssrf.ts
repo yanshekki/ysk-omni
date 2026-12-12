@@ -42,13 +42,61 @@ function ipv4Octets(ip: string): number[] | null {
   return nums;
 }
 
+/** WHATWG / Node 26 may leave IPv6 hostnames wrapped in []. */
+export function stripIpBrackets(host: string): string {
+  const s = host.trim();
+  if (s.startsWith('[') && s.endsWith(']') && s.includes(':')) {
+    return s.slice(1, -1);
+  }
+  return s;
+}
+
+function hexPairToIpv4(aHex: string, bHex: string): string | null {
+  if (!/^[0-9a-f]{1,4}$/i.test(aHex) || !/^[0-9a-f]{1,4}$/i.test(bHex)) {
+    return null;
+  }
+  const a = Number.parseInt(aHex, 16);
+  const b = Number.parseInt(bHex, 16);
+  if (!Number.isInteger(a) || !Number.isInteger(b) || a > 0xffff || b > 0xffff) {
+    return null;
+  }
+  return `${(a >> 8) & 255}.${a & 255}.${(b >> 8) & 255}.${b & 255}`;
+}
+
+function ipv4FromRest(rest: string): string | null {
+  if (isIP(rest) === 4) return rest;
+  const hx = rest.match(/^([0-9a-f]{1,4}):([0-9a-f]{1,4})$/i);
+  if (!hx) return null;
+  return hexPairToIpv4(hx[1]!, hx[2]!);
+}
+
+/**
+ * IPv4 embedded in IPv4-mapped (::ffff:…), IPv4-translated (::ffff:0:…),
+ * or deprecated IPv4-compatible (::a.b.c.d) forms — dotted or hex.
+ */
+export function embeddedIpv4(ip: string): string | null {
+  const raw = stripIpBrackets(ip).trim().toLowerCase();
+  let m = raw.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
+  if (m) return ipv4FromRest(m[1]!);
+  m = raw.match(/^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/);
+  if (m) return hexPairToIpv4(m[1]!, m[2]!);
+  m = raw.match(/^(?:0:){5}ffff:(.+)$/);
+  if (m) return ipv4FromRest(m[1]!);
+  m = raw.match(/^::ffff:0:(.+)$/);
+  if (m) return ipv4FromRest(m[1]!);
+  m = raw.match(/^::(\d+\.\d+\.\d+\.\d+)$/);
+  if (m) return ipv4FromRest(m[1]!);
+  return null;
+}
+
 /** True when the address must not be fetched as a vision source. */
 export function isBlockedIp(ip: string): boolean {
-  const raw = ip.trim().toLowerCase().replace(/^\[|\]$/g, '');
+  const raw = stripIpBrackets(ip).trim().toLowerCase();
   if (!raw) return true;
 
-  if (raw.startsWith('::ffff:')) {
-    return isBlockedIp(raw.slice(7));
+  const embedded = embeddedIpv4(raw);
+  if (embedded && embedded !== raw) {
+    return isBlockedIp(embedded);
   }
 
   const kind = isIP(raw);
@@ -68,6 +116,12 @@ export function isBlockedIp(ip: string): boolean {
   }
   if (kind === 6) {
     if (blockV6.check(raw, 'ipv6')) return true;
+    // Node BlockList maps ::ffff:7f00:1 onto IPv4 subnets when family is ipv6.
+    try {
+      if (blockV4.check(raw, 'ipv6')) return true;
+    } catch {
+      /* not an IPv4-mapped address */
+    }
     if (raw === '::1' || raw === '::') return true;
     if (raw.startsWith('fc') || raw.startsWith('fd')) return true;
     if (raw.startsWith('fe8') || raw.startsWith('fe9') || raw.startsWith('fea') || raw.startsWith('feb')) {
@@ -85,14 +139,15 @@ export async function resolvePublicConnectIp(
   hostname: string,
   lookup: typeof dns.lookup = dns.lookup,
 ): Promise<{ address: string; family: 4 | 6 }> {
-  if (isIP(hostname)) {
-    if (isBlockedIp(hostname)) throw new Error('blocked ip');
+  const host = stripIpBrackets(hostname);
+  if (isIP(host)) {
+    if (isBlockedIp(host)) throw new Error('blocked ip');
     return {
-      address: hostname,
-      family: isIP(hostname) === 6 ? 6 : 4,
+      address: host,
+      family: isIP(host) === 6 ? 6 : 4,
     };
   }
-  const addrs = await lookup(hostname, { all: true, verbatim: true });
+  const addrs = await lookup(host, { all: true, verbatim: true });
   const list = Array.isArray(addrs) ? addrs : [addrs];
   if (!list.length) throw new Error('dns empty');
   for (const a of list) {
@@ -106,7 +161,7 @@ export async function resolvePublicConnectIp(
 }
 
 export function isBlockedHostname(hostname: string): boolean {
-  const h = hostname.trim().toLowerCase().replace(/\.$/, '').replace(/^\[|\]$/g, '');
+  const h = stripIpBrackets(hostname).trim().toLowerCase().replace(/\.$/, '');
   if (!h) return true;
   if (BLOCKED_HOSTS.has(h) || h.endsWith('.localhost') || h.endsWith('.local')) {
     return true;
@@ -136,18 +191,19 @@ export function parsePublicHttpUrl(raw: string): ParsedVisionUrl {
   if (isBlockedHostname(u.hostname)) {
     throw new Error('blocked host');
   }
-  return { href: u.href, hostname: u.hostname };
+  return { href: u.href, hostname: stripIpBrackets(u.hostname) };
 }
 
 export async function assertResolvedPublicHost(
   hostname: string,
   lookup: typeof dns.lookup = dns.lookup,
 ): Promise<void> {
-  if (isIP(hostname)) {
-    if (isBlockedIp(hostname)) throw new Error('blocked ip');
+  const host = stripIpBrackets(hostname);
+  if (isIP(host)) {
+    if (isBlockedIp(host)) throw new Error('blocked ip');
     return;
   }
-  const addrs = await lookup(hostname, { all: true, verbatim: true });
+  const addrs = await lookup(host, { all: true, verbatim: true });
   const list = Array.isArray(addrs) ? addrs : [addrs];
   if (!list.length) throw new Error('dns empty');
   for (const a of list) {

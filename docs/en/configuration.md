@@ -29,6 +29,7 @@ Default `NODE_ENV` is **production**. Use `development` only for local coding.
 | `OMNI_PULL_MAX_BYTES` | Hugging Face per-file cap for non-GGUF snapshot weights (default 8 GiB) |
 | `OMNI_PULL_MAX_GGUF_BYTES` | Hugging Face per-file cap for GGUF (default 128 GiB; 32B/70B single-file quants still pull) |
 | `OMNI_PULL_TIMEOUT_MS` | Hugging Face download idle timeout (default 600000) |
+| `OMNI_PULL_MAX_DURATION_MS` | Hugging Face download wall-clock cap (default 86400000 = 24h). Idle timeout still applies. |
 
 ## Engines and workers
 

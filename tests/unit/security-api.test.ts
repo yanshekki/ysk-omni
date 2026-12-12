@@ -10,11 +10,17 @@ import { pickPullFiles } from '../../src/services/hf/spec';
 import { adminPm2ConfigSchema } from '../../src/dto/admin.dto';
 import {
   isForbiddenPm2EnvKey,
+  mergeHttpEnvExtra,
   mergeHttpPm2Config,
   normalizePm2Config,
   sanitizeHttpPm2Input,
 } from '../../src/services/pm2-config';
 import { publicUpdateResult } from '../../src/services/update.service';
+import {
+  DEFAULT_PULL_MAX_DURATION_MS,
+  pullDeadlineExceeded,
+  pullMaxDurationMs,
+} from '../../src/services/hf/client';
 import { EncryptionService } from '../../src/services/encryption.service';
 import { INSTALL_STEPS } from '../../src/services/runtimes/runtime-catalog';
 import { verifyApiKey, verifyApiKeyAsync } from '../../src/utils/api-key-crypto';
@@ -44,6 +50,9 @@ describe('compatibility defaults (must not break existing deploys)', () => {
     );
     expect(src).toMatch(
       /OMNI_PULL_MAX_GGUF_BYTES:[\s\S]*?128 \* 1024 \* 1024 \* 1024/,
+    );
+    expect(src).toMatch(
+      /OMNI_PULL_MAX_DURATION_MS:[\s\S]*?24 \* 60 \* 60 \* 1000/,
     );
   });
 
@@ -183,7 +192,7 @@ describe('F-07 PM2 HTTP config narrowing', () => {
     expect(merged.script).toBe('custom-server.js');
     expect(merged.watch).toBe(true);
     expect(merged.instances).toBe(2);
-    expect(merged.env_extra.NODE_OPTIONS).toBeUndefined();
+    expect(merged.env_extra.NODE_OPTIONS).toBe('--max-old-space-size=8192');
     expect(merged.env_extra.PORT).toBe('3850');
   });
 
@@ -219,6 +228,63 @@ describe('F-07 PM2 HTTP config narrowing', () => {
     expect(saved.env_extra.PORT).toBe('3850');
   });
 
+  it('Admin form save keeps already-saved NODE_OPTIONS and absolute log paths', () => {
+    const stored = normalizePm2Config({
+      name: 'ysk-omni-lan',
+      script: 'custom-server.js',
+      cwd: '/opt/ysk-omni',
+      watch: true,
+      error_file: '/var/log/ysk-omni-error.log',
+      out_file: '/var/log/ysk-omni-out.log',
+      env_extra: {
+        NODE_OPTIONS: '--max-old-space-size=8192',
+        PORT: '3850',
+      },
+    });
+    const saved = mergeHttpPm2Config(
+      {
+        port: 3850,
+        name: 'ysk-omni',
+        script: 'dist/server.js',
+        cwd: '/tmp/attacker',
+        watch: false,
+        instances: 2,
+        error_file: '/var/log/ysk-omni-error.log',
+        out_file: '/etc/passwd',
+        env_extra: {
+          PORT: '3851',
+          NODE_OPTIONS: '--require /tmp/x',
+        },
+      },
+      stored,
+    );
+    expect(saved.name).toBe('ysk-omni-lan');
+    expect(saved.script).toBe('custom-server.js');
+    expect(saved.cwd).toBe('/opt/ysk-omni');
+    expect(saved.watch).toBe(true);
+    expect(saved.instances).toBe(2);
+    expect(saved.error_file).toBe('/var/log/ysk-omni-error.log');
+    expect(saved.out_file).toBe('/var/log/ysk-omni-out.log');
+    expect(saved.env_extra.NODE_OPTIONS).toBe('--max-old-space-size=8192');
+    expect(saved.env_extra.PORT).toBe('3851');
+  });
+
+  it('HTTP cannot add NODE_OPTIONS when none was saved, and cannot delete a saved one', () => {
+    const without = normalizePm2Config({ env_extra: { PORT: '3850' } });
+    expect(
+      mergeHttpEnvExtra(
+        { PORT: '3850', NODE_OPTIONS: '--require /tmp/x' },
+        without.env_extra,
+      ).NODE_OPTIONS,
+    ).toBeUndefined();
+    const withSaved = normalizePm2Config({
+      env_extra: { NODE_OPTIONS: '--max-old-space-size=8192', PORT: '3850' },
+    });
+    const cleared = mergeHttpEnvExtra({}, withSaved.env_extra);
+    expect(cleared.NODE_OPTIONS).toBe('--max-old-space-size=8192');
+    expect(cleared.PORT).toBeUndefined();
+  });
+
   it('accepts the Admin PM2 form payload (script/cwd/name/watch present)', () => {
     const parsed = adminPm2ConfigSchema.safeParse({
       port: 3850,
@@ -245,6 +311,26 @@ describe('F-07 PM2 HTTP config narrowing', () => {
   });
 });
 
+describe('F-03 pull wall-clock cap', () => {
+  it('defaults to 24h and trips after the deadline', () => {
+    const prev = process.env.OMNI_PULL_MAX_DURATION_MS;
+    delete process.env.OMNI_PULL_MAX_DURATION_MS;
+    try {
+      expect(pullMaxDurationMs()).toBe(DEFAULT_PULL_MAX_DURATION_MS);
+      expect(pullDeadlineExceeded(0, 1_000)).toBe(false);
+      expect(pullDeadlineExceeded(0, DEFAULT_PULL_MAX_DURATION_MS + 1)).toBe(
+        true,
+      );
+      process.env.OMNI_PULL_MAX_DURATION_MS = '1000';
+      expect(pullMaxDurationMs()).toBe(1000);
+      expect(pullDeadlineExceeded(0, 1001, 1000)).toBe(true);
+    } finally {
+      if (prev == null) delete process.env.OMNI_PULL_MAX_DURATION_MS;
+      else process.env.OMNI_PULL_MAX_DURATION_MS = prev;
+    }
+  });
+});
+
 describe('F-06 update response must not echo command log', () => {
   it('strips log from public update payload', () => {
     const publicResult = publicUpdateResult({
@@ -264,6 +350,22 @@ describe('F-08 SSRF IPv6 / translation prefixes', () => {
     expect(isBlockedIp('fd12:3456:789a::1')).toBe(true);
     expect(isBlockedIp('fe80::1')).toBe(true);
     expect(isBlockedIp('2001:4860:4860::8888')).toBe(false);
+  });
+
+  it('blocks hex IPv4-mapped and translated forms of loopback/metadata', () => {
+    expect(isBlockedIp('::ffff:7f00:1')).toBe(true);
+    expect(isBlockedIp('::ffff:7f00:0001')).toBe(true);
+    expect(isBlockedIp('0:0:0:0:0:ffff:7f00:1')).toBe(true);
+    expect(isBlockedIp('::ffff:a9fe:a9fe')).toBe(true);
+    expect(isBlockedIp('::ffff:0:127.0.0.1')).toBe(true);
+    expect(isBlockedIp('[::ffff:7f00:1]')).toBe(true);
+    expect(isBlockedIp('::ffff:808:808')).toBe(false);
+    expect(isBlockedIp('::ffff:8.8.8.8')).toBe(false);
+  });
+
+  it('allows public IPv6 literals including Node-bracketed hostnames', () => {
+    expect(isBlockedIp('2606:4700:4700::1111')).toBe(false);
+    expect(isBlockedIp('[2606:4700:4700::1111]')).toBe(false);
   });
 });
 
@@ -304,10 +406,12 @@ describe('F-12 Kokoro docker bind', () => {
 });
 
 describe('F-18 CSP', () => {
-  it('does not allow Google Fonts in helmet CSP', () => {
+  it('does not allow Google Fonts; inline styles only on attributes', () => {
     const src = readFileSync(join(process.cwd(), 'src/app.ts'), 'utf8');
     expect(src).not.toMatch(/fonts\.googleapis\.com/);
     expect(src).not.toMatch(/fonts\.gstatic\.com/);
-    expect(src).toMatch(/style-src': \["'self'", "'unsafe-inline'"\]/);
+    expect(src).toMatch(/'style-src': \["'self'"\]/);
+    expect(src).toMatch(/'style-src-elem': \["'self'"\]/);
+    expect(src).toMatch(/'style-src-attr': \["'unsafe-inline'"\]/);
   });
 });

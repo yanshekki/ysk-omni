@@ -133,6 +133,16 @@ export class MediaStoreService {
     const full = path.join(mediaRoot(), row.storagePath);
     const raw = await fs.readFile(full);
     const bytes = encryptionService.decryptPackedOrPlain(raw);
+    if (!encryptionService.isPacked(raw)) {
+      try {
+        await fs.writeFile(full, encryptionService.encryptToPacked(bytes), {
+          mode: 0o600,
+        });
+        await fs.chmod(full, 0o600).catch(() => undefined);
+      } catch {
+        /* still return plaintext bytes if rewrite fails */
+      }
+    }
     return { bytes, mime: row.mime, originalName: row.originalName };
   }
 

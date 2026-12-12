@@ -4,6 +4,7 @@ import { isIP } from 'node:net';
 import {
   parsePublicHttpUrl,
   resolvePublicConnectIp,
+  stripIpBrackets,
 } from './ssrf';
 
 /** Same cap as vision-remote (keep local to avoid a circular import). */
@@ -31,19 +32,51 @@ function headerBag(res: http.IncomingMessage) {
  * Fetch that connects to a DNS-resolved public IP (Host/SNI keep the hostname)
  * so a later rebinding cannot steer the TCP connection at localhost.
  */
+function pinnedLookup(
+  address: string,
+  family: 4 | 6,
+): NonNullable<https.RequestOptions['lookup']> {
+  return ((
+    _hostname: string,
+    options: unknown,
+    callback?: (
+      err: NodeJS.ErrnoException | null,
+      address: string | Array<{ address: string; family: number }>,
+      family?: number,
+    ) => void,
+  ) => {
+    const cb = typeof options === 'function' ? options : callback;
+    const opts = typeof options === 'function' || options == null ? {} : options;
+    const all = Boolean(
+      opts && typeof opts === 'object' && (opts as { all?: boolean }).all,
+    );
+    if (typeof cb !== 'function') return;
+    if (all) {
+      cb(null, [{ address, family }]);
+      return;
+    }
+    cb(null, address, family);
+  }) as NonNullable<https.RequestOptions['lookup']>;
+}
+
 export async function pinnedHttpFetch(
   url: string,
   init: { signal?: AbortSignal; redirect?: 'follow' | 'error' | 'manual' },
 ): Promise<PinnedFetchResult> {
   const parsed = parsePublicHttpUrl(url);
   const u = new URL(parsed.href);
-  const pinned = await resolvePublicConnectIp(u.hostname);
+  const hostname = stripIpBrackets(u.hostname);
+  const pinned = await resolvePublicConnectIp(hostname);
   const lib = u.protocol === 'https:' ? https : http;
   const port = u.port
     ? Number(u.port)
     : u.protocol === 'https:'
       ? 443
       : 80;
+  const hostHeader =
+    pinned.family === 6 && !u.host.startsWith('[')
+      ? `[${hostname}]${u.port ? `:${u.port}` : ''}`
+      : u.host;
 
   return new Promise((resolve, reject) => {
     const opts: https.RequestOptions = {
@@ -53,14 +86,15 @@ export async function pinnedHttpFetch(
       path: `${u.pathname}${u.search}`,
       method: 'GET',
       headers: {
-        Host: u.host,
+        Host: hostHeader,
         'User-Agent': 'ysk-omni',
       },
       family: pinned.family,
+      lookup: pinnedLookup(pinned.address, pinned.family),
       signal: init.signal,
     };
-    if (u.protocol === 'https:' && !isIP(u.hostname)) {
-      opts.servername = u.hostname;
+    if (u.protocol === 'https:' && !isIP(hostname)) {
+      opts.servername = hostname;
     }
     const req = lib.request(opts, (res) => {
       const headers = headerBag(res);

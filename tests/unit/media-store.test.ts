@@ -111,6 +111,13 @@ describe('mediaStoreService', () => {
     });
     const read = await mediaStoreService.readBytes(id, keyId);
     expect(read.bytes.equals(png)).toBe(true);
+    const { encryptionService } = await import(
+      '../../src/services/encryption.service'
+    );
+    const onDisk = await fsp.readFile(full);
+    expect(encryptionService.isPacked(onDisk)).toBe(true);
+    const reread = await mediaStoreService.readBytes(id, keyId);
+    expect(reread.bytes.equals(png)).toBe(true);
   });
 
   it('saves wav with a .wav storage path', async () => {
