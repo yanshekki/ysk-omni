@@ -26,7 +26,8 @@
 | `OMNI_ADMIN_SESSION_BIND_IP` | 預設 **false**。`true`＝OTP session 只准登入 IP |
 | `OMNI_V1_ADMIN_OWNER_SCOPE` | 預設 **false**（admin `/v1` 金鑰仍可讀任何文件）。`true`＝與 client 一樣只准自己的 |
 | `OMNI_HTTP_UPDATE` | 預設 **true**。`false`＝關掉 Admin 一鍵更新（CLI 仍可用） |
-| `OMNI_PULL_MAX_BYTES` | Hugging Face 單檔上限（預設 8 GiB） |
+| `OMNI_PULL_MAX_BYTES` | 非 GGUF 快照單檔上限（預設 8 GiB） |
+| `OMNI_PULL_MAX_GGUF_BYTES` | GGUF 單檔上限（預設 128 GiB；32B／70B 單檔仍可拉） |
 | `OMNI_PULL_TIMEOUT_MS` | Hugging Face 下載閒置逾時（預設 600000） |
 
 ## 引擎與 worker

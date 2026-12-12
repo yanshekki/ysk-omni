@@ -116,13 +116,22 @@ export function isForbiddenPm2EnvKey(key: string): boolean {
   return false;
 }
 
+/** Keep already-saved keys (including NODE_OPTIONS) when reading pm2.runtime.json. */
 function asEnvExtra(v: unknown): Record<string, string> {
   if (!v || typeof v !== 'object' || Array.isArray(v)) return {};
   const out: Record<string, string> = {};
   for (const [k, val] of Object.entries(v as Record<string, unknown>)) {
     if (!k || val == null) continue;
-    if (isForbiddenPm2EnvKey(k)) continue;
     out[k] = String(val);
+  }
+  return out;
+}
+
+function asHttpEnvExtra(v: unknown): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [k, val] of Object.entries(asEnvExtra(v))) {
+    if (isForbiddenPm2EnvKey(k)) continue;
+    out[k] = val;
   }
   return out;
 }
@@ -146,7 +155,13 @@ export function sanitizeHttpPm2Input(
   raw.name = PM2_APP_NAME_DEFAULT;
   raw.script = defaultPm2Config().script;
   raw.watch = false;
-  if (raw.env_extra != null) raw.env_extra = asEnvExtra(raw.env_extra);
+  if (raw.env_extra != null) raw.env_extra = asHttpEnvExtra(raw.env_extra);
+  if (raw.error_file != null) {
+    raw.error_file = asRelativeLogPath(raw.error_file, defaultPm2Config().error_file);
+  }
+  if (raw.out_file != null) {
+    raw.out_file = asRelativeLogPath(raw.out_file, defaultPm2Config().out_file);
+  }
   return raw;
 }
 
@@ -158,13 +173,13 @@ export function normalizePm2Config(
   const d = base || defaultPm2Config();
   const raw = (input || {}) as Record<string, unknown>;
   return {
-    name: PM2_APP_NAME_DEFAULT,
-    script: d.script,
-    cwd: d.cwd,
+    name: asString(raw.name, d.name).trim() || d.name,
+    script: asString(raw.script, d.script).trim() || d.script,
+    cwd: raw.cwd != null && String(raw.cwd).trim() ? String(raw.cwd).trim() : d.cwd,
     instances: asInstances(raw.instances, d.instances),
     exec_mode: asExecMode(raw.exec_mode ?? d.exec_mode),
     autorestart: asBool(raw.autorestart, d.autorestart),
-    watch: false,
+    watch: asBool(raw.watch, d.watch),
     max_memory_restart: asString(raw.max_memory_restart, d.max_memory_restart),
     max_restarts: Math.max(0, asNumber(raw.max_restarts, d.max_restarts)),
     min_uptime: raw.min_uptime != null ? raw.min_uptime as string | number : d.min_uptime,
@@ -175,8 +190,8 @@ export function normalizePm2Config(
     ),
     merge_logs: asBool(raw.merge_logs, d.merge_logs),
     time: asBool(raw.time, d.time),
-    error_file: asRelativeLogPath(raw.error_file, d.error_file),
-    out_file: asRelativeLogPath(raw.out_file, d.out_file),
+    error_file: asString(raw.error_file, d.error_file),
+    out_file: asString(raw.out_file, d.out_file),
     env_extra: asEnvExtra(raw.env_extra ?? d.env_extra),
     preferred_runner:
       raw.preferred_runner === 'pm2' ? 'pm2' : 'ysk-omni',

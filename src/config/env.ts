@@ -98,12 +98,21 @@ const envSchema = z.object({
     .string()
     .default('true')
     .transform((v) => v === 'true' || v === '1'),
-  /** Per-file Hugging Face pull cap (bytes). Default 8 GiB. */
+  /** Per-file Hugging Face pull cap for non-GGUF snapshot weights (bytes). Default 8 GiB. */
   OMNI_PULL_MAX_BYTES: z.coerce
     .number()
     .int()
     .positive()
     .default(8 * 1024 * 1024 * 1024),
+  /**
+   * Per-file cap for GGUF pulls. Default 128 GiB so 32B/70B single-file
+   * quants that worked in v1.1.2 still download, while unbounded streams abort.
+   */
+  OMNI_PULL_MAX_GGUF_BYTES: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(128 * 1024 * 1024 * 1024),
   /** Idle timeout for a Hugging Face download socket (ms). */
   OMNI_PULL_TIMEOUT_MS: z.coerce.number().int().positive().default(600_000),
 

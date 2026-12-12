@@ -7,6 +7,7 @@ import {
   resolveUnderDestRoot,
 } from '../../src/services/hf/client';
 import { pickPullFiles } from '../../src/services/hf/spec';
+import { adminPm2ConfigSchema } from '../../src/dto/admin.dto';
 import {
   isForbiddenPm2EnvKey,
   normalizePm2Config,
@@ -40,6 +41,9 @@ describe('compatibility defaults (must not break existing deploys)', () => {
     expect(src).toMatch(
       /OMNI_V1_ADMIN_OWNER_SCOPE:[\s\S]*?\.default\('false'\)/,
     );
+    expect(src).toMatch(
+      /OMNI_PULL_MAX_GGUF_BYTES:[\s\S]*?128 \* 1024 \* 1024 \* 1024/,
+    );
   });
 
   it('keeps Admin session TTL at 12 hours', () => {
@@ -52,14 +56,19 @@ describe('compatibility defaults (must not break existing deploys)', () => {
 });
 
 describe('F-03/F-04/F-17 Hugging Face pull hardening', () => {
-  it('applies the size cap to GGUF files', () => {
-    const huge = 9 * 1024 * 1024 * 1024;
+  it('keeps 32B-class GGUF pulls working and still bounds multi-hundred-GiB files', () => {
+    const nineteenGib = 19 * 1024 * 1024 * 1024;
     expect(
-      pickPullFiles([{ path: 'model-Q4_K_M.gguf', size: huge }]),
-    ).toEqual([]);
+      pickPullFiles([{ path: 'model-Q4_K_M.gguf', size: nineteenGib }]),
+    ).toEqual([{ path: 'model-Q4_K_M.gguf', size: nineteenGib }]);
     expect(
       pickPullFiles([{ path: 'model-Q4_K_M.gguf', size: 100 }]),
     ).toEqual([{ path: 'model-Q4_K_M.gguf', size: 100 }]);
+    expect(
+      pickPullFiles([
+        { path: 'model-Q4_K_M.gguf', size: 200 * 1024 * 1024 * 1024 },
+      ]),
+    ).toEqual([]);
   });
 
   it('sends HF_TOKEN only to huggingface.co / hf.co hosts', () => {
@@ -127,6 +136,75 @@ describe('F-07 PM2 HTTP config narrowing', () => {
     expect(cfg.env_extra.NODE_OPTIONS).toBeUndefined();
     expect(cfg.env_extra.LD_PRELOAD).toBeUndefined();
     expect(cfg.env_extra.PORT).toBe('3850');
+  });
+
+  it('preserves already-saved cwd/script/watch/env_extra on read', () => {
+    const saved = normalizePm2Config({
+      name: 'ysk-omni-lan',
+      script: 'dist/server.js',
+      cwd: '/opt/ysk-omni',
+      watch: true,
+      instances: 1,
+      env_extra: {
+        NODE_OPTIONS: '--max-old-space-size=8192',
+        PORT: '3850',
+      },
+    });
+    expect(saved.name).toBe('ysk-omni-lan');
+    expect(saved.script).toBe('dist/server.js');
+    expect(saved.cwd).toBe('/opt/ysk-omni');
+    expect(saved.watch).toBe(true);
+    expect(saved.env_extra.NODE_OPTIONS).toBe('--max-old-space-size=8192');
+    expect(saved.env_extra.PORT).toBe('3850');
+  });
+
+  it('HTTP PUT cannot change cwd/script; keeps saved cwd when merging', () => {
+    const current = normalizePm2Config({
+      cwd: '/opt/ysk-omni',
+      script: 'dist/server.js',
+      env_extra: { NODE_OPTIONS: '--max-old-space-size=8192' },
+    });
+    const merged = normalizePm2Config(
+      sanitizeHttpPm2Input({
+        cwd: '/tmp',
+        script: '/tmp/evil.js',
+        watch: true,
+        instances: 2,
+        env_extra: { PORT: '3850', NODE_OPTIONS: '--require /tmp/x' },
+      }),
+      current,
+    );
+    expect(merged.cwd).toBe('/opt/ysk-omni');
+    expect(merged.script).toBe('dist/server.js');
+    expect(merged.watch).toBe(false);
+    expect(merged.instances).toBe(2);
+    expect(merged.env_extra.NODE_OPTIONS).toBeUndefined();
+    expect(merged.env_extra.PORT).toBe('3850');
+  });
+
+  it('accepts the Admin PM2 form payload (script/cwd/name/watch present)', () => {
+    const parsed = adminPm2ConfigSchema.safeParse({
+      port: 3850,
+      name: 'ysk-omni',
+      script: 'dist/server.js',
+      cwd: '/Users/operator/ysk-omni',
+      instances: 1,
+      exec_mode: 'fork',
+      autorestart: true,
+      watch: false,
+      max_memory_restart: '512M',
+      max_restarts: 10,
+      min_uptime: '5s',
+      restart_delay: 2000,
+      exp_backoff_restart_delay: 1000,
+      merge_logs: true,
+      time: true,
+      error_file: 'logs/pm2-error.log',
+      out_file: 'logs/pm2-out.log',
+      env_extra: { PORT: '3850' },
+      preferred_runner: 'ysk-omni',
+    });
+    expect(parsed.success).toBe(true);
   });
 });
 

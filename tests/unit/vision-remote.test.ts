@@ -88,6 +88,55 @@ describe('inlineRemoteImageUrls', () => {
     expect((part as { type?: string }).type).toBe('text');
   });
 
+  it('follows redirect:manual Location to a later public URL', async () => {
+    const calls: string[] = [];
+    const fetchImpl = async (url: string) => {
+      calls.push(url);
+      if (url === 'https://cdn.example/img') {
+        return {
+          ok: true,
+          status: 200,
+          headers: {
+            get: (n: string) => (n === 'content-type' ? 'image/png' : null),
+          },
+          arrayBuffer: async () =>
+            PNG_1X1.buffer.slice(
+              PNG_1X1.byteOffset,
+              PNG_1X1.byteOffset + PNG_1X1.byteLength,
+            ),
+        };
+      }
+      return {
+        ok: false,
+        status: 302,
+        headers: { get: (n: string) => (n.toLowerCase() === 'location' ? 'https://cdn.example/img' : null) },
+        arrayBuffer: async () => new ArrayBuffer(0),
+      };
+    };
+    const out = await inlineRemoteImageUrls(
+      [
+        {
+          role: 'user',
+          content: [
+            {
+              type: 'image_url',
+              image_url: { url: 'https://images.example/a.png' },
+            },
+          ],
+        },
+      ],
+      { fetchImpl },
+    );
+    expect(calls).toEqual([
+      'https://images.example/a.png',
+      'https://cdn.example/img',
+    ]);
+    const img = (out[0]!.content as Array<Record<string, unknown>>)[0] as {
+      image_url?: { url?: string };
+    };
+    expect(img.image_url?.url?.startsWith('data:image/png;base64,')).toBe(true);
+  });
+
   it('does not fetch loopback, metadata, or file URLs', async () => {
     let fetched = 0;
     const fetchImpl = async () => {

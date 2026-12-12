@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import https from 'node:https';
 import path from 'node:path';
-import { parseHfSpec, pickPullFiles, listQuants, DEFAULT_MAX_PULL_FILE_BYTES } from './spec';
+import { parseHfSpec, pickPullFiles, listQuants, maxBytesForPullFile } from './spec';
 
 export type HubFile = { path: string; size?: number };
 
@@ -14,9 +14,8 @@ function pullTimeoutMs(): number {
   return Number.isFinite(n) && n > 0 ? Math.floor(n) : 600_000;
 }
 
-function pullMaxBytes(): number {
-  const n = Number(process.env.OMNI_PULL_MAX_BYTES);
-  return Number.isFinite(n) && n > 0 ? Math.floor(n) : DEFAULT_MAX_PULL_FILE_BYTES;
+function pullMaxBytes(dest: string): number {
+  return maxBytesForPullFile(dest);
 }
 
 export function isHuggingFaceHost(hostname: string): boolean {
@@ -254,7 +253,7 @@ export function downloadResume(
   onBytes: (bytes: number, total?: number) => void,
   hops = 0,
 ): Promise<void> {
-  const maxBytes = pullMaxBytes();
+  const maxBytes = pullMaxBytes(dest);
   const timeoutMs = pullTimeoutMs();
   return new Promise((resolve, reject) => {
     let existing = fs.existsSync(dest) ? fs.statSync(dest).size : 0;

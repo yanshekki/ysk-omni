@@ -26,7 +26,8 @@ Default `NODE_ENV` is **production**. Use `development` only for local coding.
 | `OMNI_ADMIN_SESSION_BIND_IP` | Default **false**. `true` = OTP sessions only from the login IP |
 | `OMNI_V1_ADMIN_OWNER_SCOPE` | Default **false** (admin `/v1` keys can still read any document). `true` = owner-scope like client keys |
 | `OMNI_HTTP_UPDATE` | Default **true**. `false` = disable Admin one-click update (CLI still works) |
-| `OMNI_PULL_MAX_BYTES` | Hugging Face per-file cap (default 8 GiB) |
+| `OMNI_PULL_MAX_BYTES` | Hugging Face per-file cap for non-GGUF snapshot weights (default 8 GiB) |
+| `OMNI_PULL_MAX_GGUF_BYTES` | Hugging Face per-file cap for GGUF (default 128 GiB; 32B/70B single-file quants still pull) |
 | `OMNI_PULL_TIMEOUT_MS` | Hugging Face download idle timeout (default 600000) |
 
 ## Engines and workers

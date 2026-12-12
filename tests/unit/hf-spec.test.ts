@@ -70,9 +70,26 @@ describe('pickPullFiles / inferRuntimeFromFilenames', () => {
     expect(picked).toEqual([{ path: 'model-Q4_K_M.gguf', size: 100 }]);
   });
 
-  it('rejects oversized GGUF the same as other weights', () => {
+  it('allows GGUF files above 8 GiB that v1.1.2 could pull (32B Q4 ~18 GiB)', () => {
+    const size = 19 * 1024 * 1024 * 1024;
     expect(
-      pickPullFiles([{ path: 'model-Q4_K_M.gguf', size: 9 * 1024 * 1024 * 1024 }]),
+      pickPullFiles([{ path: 'model-Q4_K_M.gguf', size }]),
+    ).toEqual([{ path: 'model-Q4_K_M.gguf', size }]);
+  });
+
+  it('still rejects unbounded GGUF files above the 128 GiB default', () => {
+    expect(
+      pickPullFiles([
+        { path: 'model-Q4_K_M.gguf', size: 200 * 1024 * 1024 * 1024 },
+      ]),
+    ).toEqual([]);
+  });
+
+  it('keeps the 8 GiB cap for non-GGUF snapshot weights', () => {
+    expect(
+      pickPullFiles([
+        { path: 'unet/diffusion_pytorch_model.safetensors', size: 9 * 1024 * 1024 * 1024 },
+      ]),
     ).toEqual([]);
   });
 
