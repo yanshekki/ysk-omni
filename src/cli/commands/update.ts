@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process';
 import path from 'node:path';
+import { isNpmPackageInstallFailure } from '../../services/update-npm-cache';
 import { updateService } from '../../services/update.service';
 import { fail, info, ok, warn } from '../lib/print';
 import { ensureHomeDirs, resolveRuntimePaths } from '../lib/paths';
@@ -179,26 +180,32 @@ export async function cmdUpdate(opts: {
     spinner.stopSilent();
     fail(e instanceof Error ? e.message : String(e));
     code = 1;
-    // Update failed (git/npm/build) — still apply pending Prisma migrations.
-    try {
-      const paths = resolveRuntimePaths({
-        home: opts.home,
-        forceHome: opts.forceHome ?? Boolean(opts.home),
-      });
-      const envFile = ensureEnvFile(paths);
-      loadEnvIntoProcess(paths.envFile);
-      const databaseUrl = envFile.DATABASE_URL || paths.databaseUrl;
-      info('');
-      info('── Update errored; still running ysk-omni migrate ──');
-      if (!applyMigrations(paths.packageRoot, databaseUrl, spinner)) {
-        warn('Retry: ysk-omni migrate');
-      }
-    } catch (migrateErr) {
+    if (isNpmPackageInstallFailure(e)) {
       warn(
-        `Auto-migrate after update error failed: ${
-          migrateErr instanceof Error ? migrateErr.message : String(migrateErr)
-        }`,
+        'Package install did not complete; skipping extra migrate. The gateway was not restarted.',
       );
+    } else {
+      // Update failed (git/build) — still apply pending Prisma migrations.
+      try {
+        const paths = resolveRuntimePaths({
+          home: opts.home,
+          forceHome: opts.forceHome ?? Boolean(opts.home),
+        });
+        const envFile = ensureEnvFile(paths);
+        loadEnvIntoProcess(paths.envFile);
+        const databaseUrl = envFile.DATABASE_URL || paths.databaseUrl;
+        info('');
+        info('── Update errored; still running ysk-omni migrate ──');
+        if (!applyMigrations(paths.packageRoot, databaseUrl, spinner)) {
+          warn('Retry: ysk-omni migrate');
+        }
+      } catch (migrateErr) {
+        warn(
+          `Auto-migrate after update error failed: ${
+            migrateErr instanceof Error ? migrateErr.message : String(migrateErr)
+          }`,
+        );
+      }
     }
   } finally {
     spinner.stopSilent();

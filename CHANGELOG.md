@@ -4,6 +4,16 @@ Newest first. Every version from 1.0.0 is grouped by category. `README.md` shows
 
 Entries come from git history, tags, and GitHub Releases.
 
+## Unreleased
+
+### Fixes
+
+- **Self-update when the user npm cache is not writable:** `ysk-omni update` (CLI and Admin one-click, which share `UpdateService`) no longer requires a writable default npm cache. If `~/.npm` (or `npm_config_cache`) has non-writable `_cacache` paths — for example root-owned directories that make `npm install -g ysk-omni@latest` fail with EEXIST/EACCES — the updater switches to a cache under the data home (`~/.ysk-omni/npm-cache`, or `os.tmpdir()` if that is not writable) and retries. It does not use sudo and does not repair `~/.npm`. A failed package install prints that ysk-omni was not updated, skips the extra Prisma migrate that previously looked like success, and Admin one-click does not restart the gateway.
+
+### Internal/CI
+
+- Unit tests for the npm-cache probe, fallback, retry, and failure copy, plus a real `npm view ysk-omni` check against an unwritable isolated cache.
+
 ## 1.1.1 — 2026-12-11
 
 ### Fixes

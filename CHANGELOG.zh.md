@@ -4,6 +4,16 @@
 
 條目來自 git 歷史、標籤與 GitHub Release。
 
+## 未發佈
+
+### 修正
+
+- **預設 npm 快取不可寫時仍可自我更新：** `ysk-omni update`（CLI 與 Admin 一鍵更新共用 `UpdateService`）不再依賴可寫的預設 npm 快取。若 `~/.npm`（或 `npm_config_cache`）的 `_cacache` 有不可寫路徑（例如 root 擁有的目錄，令 `npm install -g ysk-omni@latest` 以 EEXIST／EACCES 失敗），更新程式會改用資料目錄下的快取（`~/.ysk-omni/npm-cache`，若仍不可寫則用 `os.tmpdir()`）並重試。不會使用 sudo，也不會修理 `~/.npm`。套件安裝失敗時會說明 ysk-omni 沒有更新、略過先前看起來像成功的額外 Prisma migrate，且 Admin 一鍵更新不會重啟閘道。
+
+### 內部／CI
+
+- 新增 npm 快取探測、後備路徑、重試與失敗文案的單元測試，以及對不可寫隔離快取執行真實 `npm view ysk-omni` 的檢查。
+
 ## 1.1.1 — 2026-12-11
 
 ### 修正

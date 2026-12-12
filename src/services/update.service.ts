@@ -12,6 +12,12 @@ import type { UpdateProgress } from '../interfaces/update-progress.type';
 import type { UpdateResult } from '../interfaces/update-result.interface';
 import type { VersionInfo } from '../interfaces/version-info.interface';
 import type { VersionStatus } from '../interfaces/version-status.type';
+import {
+  commandErrorDetail,
+  isNpmCliCommand,
+  isNpmPackageInstallFailure,
+  runNpmCliCommand,
+} from './update-npm-cache';
 
 
 const PRISMA_VERSION = '6.19.3';
@@ -140,19 +146,19 @@ async function fetchLatestGithub(): Promise<string | null> {
   }
 }
 
-function run(
+function runOnce(
   cmd: string,
   cwd: string,
   log: string[],
-  env?: NodeJS.ProcessEnv,
-  live = false,
+  env: NodeJS.ProcessEnv,
+  live: boolean,
 ): void {
   log.push(`$ ${cmd}`);
   if (live && process.stdout.isTTY) {
     // Stream child output so the user sees npm/git progress in real time
     const result = spawnSync(cmd, {
       cwd,
-      env: { ...process.env, ...env },
+      env,
       shell: true,
       stdio: 'inherit',
       encoding: 'utf8',
@@ -163,14 +169,50 @@ function run(
     }
     return;
   }
-  const out = execSync(cmd, {
-    cwd,
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'pipe'],
-    env: { ...process.env, ...env },
-    maxBuffer: 20 * 1024 * 1024,
+  try {
+    const out = execSync(cmd, {
+      cwd,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+      env,
+      maxBuffer: 20 * 1024 * 1024,
+    });
+    if (out?.trim()) log.push(out.trim());
+  } catch (e) {
+    throw new Error(`Command failed: ${cmd}\n${commandErrorDetail(e)}`);
+  }
+}
+
+function run(
+  cmd: string,
+  cwd: string,
+  log: string[],
+  env?: NodeJS.ProcessEnv,
+  live = false,
+): void {
+  if (!isNpmCliCommand(cmd)) {
+    runOnce(cmd, cwd, log, { ...process.env, ...env }, live);
+    return;
+  }
+  runNpmCliCommand({
+    command: cmd,
+    log,
+    onNote:
+      live && process.stdout.isTTY
+        ? (note) => {
+            process.stdout.write(`${note}\n`);
+          }
+        : undefined,
+    exec: (command, npmCacheEnv) => {
+      runOnce(
+        command,
+        cwd,
+        log,
+        { ...process.env, ...env, ...npmCacheEnv },
+        live,
+      );
+    },
   });
-  if (out?.trim()) log.push(out.trim());
 }
 
 /**
@@ -543,20 +585,28 @@ export class UpdateService {
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       log.push(msg);
-      // Code update failed — still try DB migrate so new tables land.
-      try {
-        const dbUrl =
-          options?.databaseUrl ||
-          process.env.DATABASE_URL ||
-          `file:${path.join(packageRoot, 'data', 'gateway.db')}`;
-        log.push('── update error: still running prisma migrate deploy ──');
-        runPostUpdateMigrate(packageRoot, dbUrl, log, live);
-      } catch (migrateErr) {
+      // Code may have changed (git pull) — still try DB migrate so new tables land.
+      // A failed npm package install did not change the install; skip migrate so
+      // Prisma success output is not mistaken for a successful update.
+      if (isNpmPackageInstallFailure(e)) {
         log.push(
-          `migrate after update error: ${
-            migrateErr instanceof Error ? migrateErr.message : migrateErr
-          }`,
+          'Skipping prisma migrate because the npm package install did not complete.',
         );
+      } else {
+        try {
+          const dbUrl =
+            options?.databaseUrl ||
+            process.env.DATABASE_URL ||
+            `file:${path.join(packageRoot, 'data', 'gateway.db')}`;
+          log.push('── update error: still running prisma migrate deploy ──');
+          runPostUpdateMigrate(packageRoot, dbUrl, log, live);
+        } catch (migrateErr) {
+          log.push(
+            `migrate after update error: ${
+              migrateErr instanceof Error ? migrateErr.message : migrateErr
+            }`,
+          );
+        }
       }
       throw ExceptionFactory.internal(`Update failed: ${msg}`, { log });
     } finally {
@@ -589,13 +639,14 @@ export class UpdateService {
     const homeFlag = home ? ` --home ${JSON.stringify(home)}` : '';
     const portFlag = port ? ` --port ${port}` : '';
 
-    // Delay so HTTP can flush; then update + restart via CLI
+    // Delay so HTTP can flush; then update + restart via CLI.
+    // Newlines, not `&&` mixed with `||`: a failed update must not restart.
     const script = [
       'sleep 2',
-      `node ${JSON.stringify(cli)} update${homeFlag} || true`,
+      `node ${JSON.stringify(cli)} update${homeFlag} || exit 1`,
       `node ${JSON.stringify(cli)} migrate${homeFlag} || true`,
       `node ${JSON.stringify(cli)} restart${homeFlag}${portFlag} || true`,
-    ].join(' && ');
+    ].join('\n');
 
     const child = spawn('bash', ['-lc', script], {
       detached: true,

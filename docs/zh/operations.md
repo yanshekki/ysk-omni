@@ -39,7 +39,7 @@ ysk-omni update --check
 ysk-omni update
 ```
 
-Admin → 系統狀態 → 套件可對比 npm／GitHub 並一鍵更新（API 會短暫中斷）。
+Admin → 系統狀態 → 套件可對比 npm／GitHub 並一鍵更新（API 會短暫中斷）。若預設 npm 快取（`~/.npm`）有權限問題（root 擁有的 `_cacache`、EEXIST／EACCES），更新會改用資料目錄下可寫的快取，不會用 sudo，也不會修理 `~/.npm`。安裝失敗時不會重啟閘道。
 
 ## 連接埠被佔用
 
