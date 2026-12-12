@@ -39,7 +39,7 @@ ysk-omni update --check
 ysk-omni update
 ```
 
-Admin → System → Package can check npm/GitHub and one-click update (brief API downtime).
+Admin → System → Package can check npm/GitHub and one-click update (brief API downtime). If the default npm cache (`~/.npm`) has permission errors (root-owned `_cacache` files, EEXIST/EACCES), update uses a writable cache under the data home instead of sudo or repairing `~/.npm`. A failed install does not restart the gateway.
 
 ## Port in use
 
