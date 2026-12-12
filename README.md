@@ -1,20 +1,27 @@
 # YSK Omni
 
+Local Hugging Face models behind an OpenAI- and Anthropic-compatible HTTP gateway. Text & embeddings: llama-server / Apple MLX / vLLM / Ollama / echo. Image, speech, transcription, and video: separate workers.
+
+Language: [中文](README.zh.md) · English
+
+| | |
+|---|---|
+| **Company** | [YSK Limited](https://ysk.hk/) |
+| **Website** | [https://ysk.hk/](https://ysk.hk/) |
+| **Product** | [https://ysk.hk/products/ysk-omni](https://ysk.hk/products/ysk-omni) |
+| **Contact** | [email@ysk.hk](mailto:email@ysk.hk) |
+| **Version** | 1.1.2 |
+| **License** | MIT |
+| **CLI** | `ysk-omni` · alias `ysko` |
+| **Default port** | **3850** |
+| **Docs** | [docs/en](./docs/en/README.md) |
+
 [![CI](https://github.com/yanshekki/ysk-omni/actions/workflows/ci.yml/badge.svg)](https://github.com/yanshekki/ysk-omni/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/ysk-omni.svg)](https://www.npmjs.com/package/ysk-omni)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Node.js](https://img.shields.io/badge/node-%3E%3D20-brightgreen)](https://nodejs.org/)
 
-**Language:** English · [中文](./README-ZH.md)
-
-Local Hugging Face models behind an OpenAI- and Anthropic-compatible HTTP gateway. Text & embeddings: llama-server / Apple MLX / vLLM / Ollama / echo. Image, speech, transcription, and video: separate workers.
-
-| | |
-|--|--|
-| **CLI** | `ysk-omni` · alias `ysko` |
-| **Default port** | **3850** |
-| **Docs** | [docs/en](./docs/en/README.md) |
-| **Product** | [ysk.hk/products/ysk-omni](https://ysk.hk/products/ysk-omni) |
+## Quick start
 
 ```bash
 npm install -g ysk-omni
@@ -29,8 +36,6 @@ Open `http://127.0.0.1:3850/admin/` with the one-time code. Pull a GGUF in Catal
 curl -sS http://127.0.0.1:3850/v1/models \
   -H "Authorization: Bearer omni_live_…"
 ```
-
-Full CLI, API, Admin, Catalog, Runtimes, keys, and operations: **[Documentation](./docs/en/README.md)**.
 
 ## Changelog
 
@@ -81,6 +86,10 @@ Full CLI, API, Admin, Catalog, Runtimes, keys, and operations: **[Documentation]
 
 Full changelog: [CHANGELOG.md](./CHANGELOG.md).
 
+## Documentation
+
+Full CLI, API, Admin, Catalog, Runtimes, keys, and operations: **[Documentation](./docs/en/README.md)**.
+
 ## License
 
 MIT — see [LICENSE](./LICENSE).
@@ -88,3 +97,19 @@ MIT — see [LICENSE](./LICENSE).
 ## Author
 
 **Ki (yanshekki)** — [YSK Limited](https://ysk.hk/). [linktr.ee/yanshekki](https://linktr.ee/yanshekki)
+
+### Support / Sponsor
+
+If YSK Omni helps you, you are welcome to sponsor development.
+
+| Network | Address |
+| --- | --- |
+| **EVM** (ETH/BSC/AVAX) | `yanshekki.eth` |
+| **NEAR** | `yanshekki.near` |
+| **ADA** (Cardano) | `$yanshekki` |
+
+---
+
+[YSK Limited](https://ysk.hk/) · [https://ysk.hk/](https://ysk.hk/) · [email@ysk.hk](mailto:email@ysk.hk)
+
+Copyright © 2026 YSK Limited.
