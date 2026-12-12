@@ -4,7 +4,7 @@ Newest first. Every version from 1.0.0 is grouped by category. `README.md` shows
 
 Entries come from git history, tags, and GitHub Releases.
 
-## Unreleased
+## 1.1.2 — 2026-12-12
 
 ### Fixes
 
@@ -12,7 +12,11 @@ Entries come from git history, tags, and GitHub Releases.
 
 ### Internal/CI
 
+- Bump the package version to 1.1.2, update Admin fixtures, and rebuild the Admin bundle so the sidebar shows v1.1.2.
 - Unit tests for the npm-cache probe, fallback, retry, and failure copy, plus a real `npm view ysk-omni` check against an unwritable isolated cache.
+
+GitHub Release: https://github.com/yanshekki/ysk-omni/releases/tag/v1.1.2
+Compare: https://github.com/yanshekki/ysk-omni/compare/v1.1.1...v1.1.2
 
 ## 1.1.1 — 2026-12-11
 

@@ -4,7 +4,7 @@
 
 條目來自 git 歷史、標籤與 GitHub Release。
 
-## 未發佈
+## 1.1.2 — 2026-12-12
 
 ### 修正
 
@@ -12,7 +12,11 @@
 
 ### 內部／CI
 
+- 將套件版本升至 1.1.2、更新 Admin fixtures，並重建 Admin bundle，讓側欄顯示 v1.1.2。
 - 新增 npm 快取探測、後備路徑、重試與失敗文案的單元測試，以及對不可寫隔離快取執行真實 `npm view ysk-omni` 的檢查。
+
+GitHub Release：https://github.com/yanshekki/ysk-omni/releases/tag/v1.1.2
+比較：https://github.com/yanshekki/ysk-omni/compare/v1.1.1...v1.1.2
 
 ## 1.1.1 — 2026-12-11
 
