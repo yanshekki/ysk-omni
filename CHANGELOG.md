@@ -4,7 +4,7 @@ Newest first. Every version from 1.0.0 is grouped by category. `README.md` shows
 
 Entries come from git history, tags, and GitHub Releases.
 
-## Unreleased
+## 1.1.3 — 2026-12-13
 
 ### Security
 
@@ -23,6 +23,13 @@ Entries come from git history, tags, and GitHub Releases.
 - **Admin system (F-15):** `GET /admin/api/system` no longer returns the absolute `storageDir`.
 - **`/ready` (F-16):** Unauthenticated ready returns only `status` and `timestamp` (200/503).
 - **CSP (F-18):** Google Fonts origins removed. `'unsafe-inline'` remains for Admin element styles.
+
+### Internal/CI
+
+- Bump the package version to 1.1.3, update Admin fixtures, and rebuild the Admin bundle so the sidebar shows v1.1.3.
+
+GitHub Release: https://github.com/yanshekki/ysk-omni/releases/tag/v1.1.3
+Compare: https://github.com/yanshekki/ysk-omni/compare/v1.1.2...v1.1.3
 
 ## 1.1.2 — 2026-12-12
 

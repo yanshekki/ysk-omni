@@ -1,10 +1,10 @@
 # 更新日誌
 
-最新的在最前。由 1.0.0 起的每個版本按類別分組。`README-ZH.md` 只顯示最近三個版本。English: [CHANGELOG.md](./CHANGELOG.md)。
+最新的在最前。由 1.0.0 起的每個版本按類別分組。`README.zh.md` 只顯示最近三個版本。English: [CHANGELOG.md](./CHANGELOG.md)。
 
 條目來自 git 歷史、標籤與 GitHub Release。
 
-## 未發布
+## 1.1.3 — 2026-12-13
 
 ### 保安
 
@@ -23,6 +23,13 @@
 - **Admin system（F-15）：** `GET /admin/api/system` 不再回絕對 `storageDir`。
 - **`/ready`（F-16）：** 未認證探活只回 `status` 與 `timestamp`（200／503）。
 - **CSP（F-18）：** 移除 Google Fonts。Admin 元素樣式仍需要 `'unsafe-inline'`。
+
+### 內部／CI
+
+- 將套件版本升至 1.1.3、更新 Admin fixtures，並重建 Admin bundle，讓側欄顯示 v1.1.3。
+
+GitHub Release：https://github.com/yanshekki/ysk-omni/releases/tag/v1.1.3
+比較：https://github.com/yanshekki/ysk-omni/compare/v1.1.2...v1.1.3
 
 ## 1.1.2 — 2026-12-12
 
