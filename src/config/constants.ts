@@ -182,6 +182,9 @@ export const AUDIT_ACTIONS = {
   MEDIA_READ: 'media.read',
   MEDIA_DELETE: 'media.delete',
   ENGINE_SESSION_DELETE: 'engine.session_delete',
+  MODEL_PULL: 'model.pull',
+  DOCUMENT_ADMIN_READ: 'document.admin_read',
+  ADMIN_SESSION_IP_MISMATCH: 'admin.session_ip_mismatch',
 } as const;
 
 export const ROLES = {

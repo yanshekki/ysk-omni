@@ -29,4 +29,12 @@ describe('EncryptionService', () => {
     enc.tag[0] = enc.tag[0]! ^ 0xff;
     expect(() => service.decrypt(enc)).toThrow();
   });
+
+  it('packs encrypted media and falls back to plaintext', () => {
+    const plain = Buffer.from('wav-bytes');
+    const packed = service.encryptToPacked(plain);
+    expect(service.isPacked(packed)).toBe(true);
+    expect(service.decryptPackedOrPlain(packed).equals(plain)).toBe(true);
+    expect(service.decryptPackedOrPlain(plain).equals(plain)).toBe(true);
+  });
 });

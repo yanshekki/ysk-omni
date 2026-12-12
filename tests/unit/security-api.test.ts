@@ -1,0 +1,198 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import {
+  hfHeadersForUrl,
+  isHuggingFaceHost,
+  resolveUnderDestRoot,
+} from '../../src/services/hf/client';
+import { pickPullFiles } from '../../src/services/hf/spec';
+import {
+  isForbiddenPm2EnvKey,
+  normalizePm2Config,
+  sanitizeHttpPm2Input,
+} from '../../src/services/pm2-config';
+import { publicUpdateResult } from '../../src/services/update.service';
+import { EncryptionService } from '../../src/services/encryption.service';
+import { INSTALL_STEPS } from '../../src/services/runtimes/runtime-catalog';
+import { verifyApiKey, verifyApiKeyAsync } from '../../src/utils/api-key-crypto';
+import { isBlockedIp } from '../../src/utils/ssrf';
+
+describe('compatibility defaults (must not break existing deploys)', () => {
+  it('keeps HOST 0.0.0.0 and Admin panel on by default', () => {
+    const src = readFileSync(join(process.cwd(), 'src/config/env.ts'), 'utf8');
+    expect(src).toMatch(/HOST:\s*z\.string\(\)\.default\('0\.0\.0\.0'\)/);
+    expect(src).toMatch(
+      /ADMIN_PANEL_ENABLED:[\s\S]*?\.default\('true'\)/,
+    );
+    expect(src).toMatch(
+      /OMNI_CLIENT_MODEL_PULL:[\s\S]*?\.default\('true'\)/,
+    );
+    expect(src).toMatch(
+      /OMNI_AUTO_LOAD_ENGINE:[\s\S]*?\.default\('true'\)/,
+    );
+    expect(src).toMatch(
+      /OMNI_HTTP_UPDATE:[\s\S]*?\.default\('true'\)/,
+    );
+    expect(src).toMatch(
+      /OMNI_ADMIN_SESSION_BIND_IP:[\s\S]*?\.default\('false'\)/,
+    );
+    expect(src).toMatch(
+      /OMNI_V1_ADMIN_OWNER_SCOPE:[\s\S]*?\.default\('false'\)/,
+    );
+  });
+
+  it('keeps Admin session TTL at 12 hours', () => {
+    const src = readFileSync(
+      join(process.cwd(), 'src/services/admin-auth.service.ts'),
+      'utf8',
+    );
+    expect(src).toMatch(/SESSION_TTL_MS\s*=\s*12\s*\*\s*60\s*\*\s*60\s*\*\s*1000/);
+  });
+});
+
+describe('F-03/F-04/F-17 Hugging Face pull hardening', () => {
+  it('applies the size cap to GGUF files', () => {
+    const huge = 9 * 1024 * 1024 * 1024;
+    expect(
+      pickPullFiles([{ path: 'model-Q4_K_M.gguf', size: huge }]),
+    ).toEqual([]);
+    expect(
+      pickPullFiles([{ path: 'model-Q4_K_M.gguf', size: 100 }]),
+    ).toEqual([{ path: 'model-Q4_K_M.gguf', size: 100 }]);
+  });
+
+  it('sends HF_TOKEN only to huggingface.co / hf.co hosts', () => {
+    const prev = process.env.HF_TOKEN;
+    process.env.HF_TOKEN = 'hf_test_token_not_real';
+    try {
+      expect(isHuggingFaceHost('huggingface.co')).toBe(true);
+      expect(isHuggingFaceHost('cdn-lfs.huggingface.co')).toBe(true);
+      expect(isHuggingFaceHost('cas-bridge.xethub.hf.co')).toBe(true);
+      expect(isHuggingFaceHost('s3.amazonaws.com')).toBe(false);
+      expect(hfHeadersForUrl('https://huggingface.co/x').Authorization).toMatch(
+        /^Bearer /,
+      );
+      expect(
+        hfHeadersForUrl('https://cdn-lfs.huggingface.co/x').Authorization,
+      ).toMatch(/^Bearer /);
+      expect(
+        hfHeadersForUrl('https://acme.s3.amazonaws.com/bucket').Authorization,
+      ).toBeUndefined();
+    } finally {
+      if (prev == null) delete process.env.HF_TOKEN;
+      else process.env.HF_TOKEN = prev;
+    }
+  });
+
+  it('rejects path traversal in snapshot file paths', () => {
+    const root = join(process.cwd(), 'storage', 'pull-safe');
+    expect(() => resolveUnderDestRoot(root, '../etc/passwd')).toThrow(/unsafe/);
+    expect(() => resolveUnderDestRoot(root, 'a/../../etc/passwd')).toThrow(
+      /unsafe/,
+    );
+    expect(resolveUnderDestRoot(root, 'unet/model.safetensors')).toContain(
+      'unet',
+    );
+  });
+});
+
+describe('F-07 PM2 HTTP config narrowing', () => {
+  it('locks name/script/cwd/watch and strips dangerous env', () => {
+    expect(isForbiddenPm2EnvKey('NODE_OPTIONS')).toBe(true);
+    expect(isForbiddenPm2EnvKey('LD_PRELOAD')).toBe(true);
+    expect(isForbiddenPm2EnvKey('ENCRYPTION_KEY')).toBe(true);
+    expect(isForbiddenPm2EnvKey('PORT')).toBe(false);
+    const sanitized = sanitizeHttpPm2Input({
+      name: 'other-app',
+      script: '/tmp/evil.js',
+      cwd: '/tmp',
+      watch: true,
+      instances: 2,
+      env_extra: {
+        NODE_OPTIONS: '--require /tmp/x',
+        LD_PRELOAD: '/tmp/x.so',
+        PORT: '3850',
+      },
+    });
+    expect(sanitized.name).toBe('ysk-omni');
+    expect(sanitized.script).toBe('dist/server.js');
+    expect(sanitized.cwd).toBeUndefined();
+    expect(sanitized.watch).toBe(false);
+    expect(sanitized.instances).toBe(2);
+    const cfg = normalizePm2Config(sanitized);
+    expect(cfg.name).toBe('ysk-omni');
+    expect(cfg.script).toBe('dist/server.js');
+    expect(cfg.watch).toBe(false);
+    expect(cfg.env_extra.NODE_OPTIONS).toBeUndefined();
+    expect(cfg.env_extra.LD_PRELOAD).toBeUndefined();
+    expect(cfg.env_extra.PORT).toBe('3850');
+  });
+});
+
+describe('F-06 update response must not echo command log', () => {
+  it('strips log from public update payload', () => {
+    const publicResult = publicUpdateResult({
+      ok: true,
+      log: ['$ git pull', 'secret path'],
+      message: 'done',
+    });
+    expect(publicResult).toEqual({ ok: true, message: 'done' });
+    expect('log' in publicResult).toBe(false);
+  });
+});
+
+describe('F-08 SSRF IPv6 / translation prefixes', () => {
+  it('blocks NAT64, 6to4, ULA, and link-local IPv6', () => {
+    expect(isBlockedIp('64:ff9b::a00:1')).toBe(true);
+    expect(isBlockedIp('2002:c0a8:0001::1')).toBe(true);
+    expect(isBlockedIp('fd12:3456:789a::1')).toBe(true);
+    expect(isBlockedIp('fe80::1')).toBe(true);
+    expect(isBlockedIp('2001:4860:4860::8888')).toBe(false);
+  });
+});
+
+describe('F-09 media encryption with plaintext fallback', () => {
+  it('round-trips packed media and leaves legacy plaintext readable', () => {
+    const svc = new EncryptionService();
+    const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a]);
+    const packed = svc.encryptToPacked(png);
+    expect(svc.isPacked(packed)).toBe(true);
+    expect(svc.decryptPackedOrPlain(packed).equals(png)).toBe(true);
+    expect(svc.decryptPackedOrPlain(png).equals(png)).toBe(true);
+  });
+});
+
+describe('F-11 async scrypt verify', () => {
+  it('matches sync verify for scrypt hashes', async () => {
+    const key = 'omni_live_async_scrypt_test_key_xx';
+    const { scryptHash } = await import('../../src/utils/api-key-crypto');
+    const hash = scryptHash(key);
+    expect(verifyApiKey(key, hash)).toBe(true);
+    expect(await verifyApiKeyAsync(key, hash)).toBe(true);
+    expect(await verifyApiKeyAsync('wrong_key_xxxxxxxxxxxxxxx', hash)).toBe(
+      false,
+    );
+  });
+});
+
+describe('F-12 Kokoro docker bind', () => {
+  it('publishes 8880 on 127.0.0.1 only', () => {
+    for (const os of ['darwin', 'linux', 'win32'] as const) {
+      const steps = INSTALL_STEPS.kokoro?.[os] || [];
+      for (const argv of steps) {
+        expect(argv).toContain('127.0.0.1:8880:8880');
+        expect(argv).not.toContain('8880:8880');
+      }
+    }
+  });
+});
+
+describe('F-18 CSP', () => {
+  it('does not allow Google Fonts in helmet CSP', () => {
+    const src = readFileSync(join(process.cwd(), 'src/app.ts'), 'utf8');
+    expect(src).not.toMatch(/fonts\.googleapis\.com/);
+    expect(src).not.toMatch(/fonts\.gstatic\.com/);
+    expect(src).toMatch(/style-src': \["'self'", "'unsafe-inline'"\]/);
+  });
+});

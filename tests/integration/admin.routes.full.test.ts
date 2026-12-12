@@ -85,6 +85,15 @@ describe('admin API full matrix (read + safe write)', () => {
         const res = await get(path);
         expect([200, 503, 500]).toContain(res.status);
       }
+      const system = await get('/admin/api/system');
+      if (system.status === 200) {
+        const envBlock = (
+          system.json as { data?: { env?: Record<string, unknown> } }
+        ).data?.env;
+        expect(envBlock).toBeTruthy();
+        expect(envBlock).not.toHaveProperty('storageDir');
+        expect(envBlock?.storageConfigured).toBe(true);
+      }
       // update-check may hit network — allow timeout via AbortSignal
       const ctrl = new AbortController();
       const t = setTimeout(() => ctrl.abort(), 3000);

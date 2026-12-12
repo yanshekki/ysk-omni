@@ -66,6 +66,51 @@ describe('mediaStoreService', () => {
     const read = await mediaStoreService.readBytes(stored.id, keyId);
     expect(read.bytes.equals(png)).toBe(true);
     expect(read.mime).toBe('image/png');
+    const { promises: fsp } = await import('node:fs');
+    const path = await import('node:path');
+    const { env } = await import('../../src/config/env');
+    const { encryptionService } = await import(
+      '../../src/services/encryption.service'
+    );
+    const row = await prisma.mediaAsset.findUnique({ where: { id: stored.id } });
+    expect(row?.storagePath).toBeTruthy();
+    const onDisk = await fsp.readFile(
+      path.join(env.storageDir, 'media', row!.storagePath),
+    );
+    expect(encryptionService.isPacked(onDisk)).toBe(true);
+  });
+
+  it('reads legacy plaintext media files', async () => {
+    if (!dbOk) return;
+    const { promises: fsp } = await import('node:fs');
+    const path = await import('node:path');
+    const { env } = await import('../../src/config/env');
+    const { createId } = await import('../../src/utils/id');
+    const id = createId();
+    const rel = path.join(id.slice(0, 2), `${id}.png`);
+    const full = path.join(env.storageDir, 'media', rel);
+    const png = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+      'base64',
+    );
+    await fsp.mkdir(path.dirname(full), { recursive: true });
+    await fsp.writeFile(full, png);
+    await prisma.mediaAsset.create({
+      data: {
+        id,
+        apiKeyId: keyId,
+        kind: 'image',
+        mime: 'image/png',
+        byteSize: png.length,
+        storagePath: rel.replace(/\\/g, '/'),
+        checksumSha256: 'legacy',
+        originalName: 'legacy.png',
+        source: 'generation',
+        provider: 'test',
+      },
+    });
+    const read = await mediaStoreService.readBytes(id, keyId);
+    expect(read.bytes.equals(png)).toBe(true);
   });
 
   it('saves wav with a .wav storage path', async () => {

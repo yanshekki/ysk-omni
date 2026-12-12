@@ -15,6 +15,9 @@ describe('ssrf guards', () => {
     expect(isBlockedIp('::1')).toBe(true);
     expect(isBlockedIp('::ffff:127.0.0.1')).toBe(true);
     expect(isBlockedIp('8.8.8.8')).toBe(false);
+    expect(isBlockedIp('64:ff9b::a00:1')).toBe(true);
+    expect(isBlockedIp('2002:c0a8:1::1')).toBe(true);
+    expect(isBlockedIp('fd00::1')).toBe(true);
   });
 
   it('blocks localhost names and non-http schemes', () => {

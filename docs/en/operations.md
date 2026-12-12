@@ -9,7 +9,9 @@ curl -sS http://127.0.0.1:3850/health
 curl -sS http://127.0.0.1:3850/ready
 ```
 
-`/ready` checks SQLite and whether `llama-server` is on PATH.
+`/ready` returns **200** or **503** with `{ status, timestamp }` only (no named dependency fields). Readiness is SQLite. `/health` stays `{ status: "ok" }`.
+
+The default bind is still `HOST=0.0.0.0` so LAN installs keep working. Do not expose TCP **3850** to the public internet without a TLS reverse proxy. For loopback-only: `HOST=127.0.0.1`. Binding all interfaces logs a warning at startup.
 
 ## Node.js runtime
 
@@ -39,7 +41,9 @@ ysk-omni update --check
 ysk-omni update
 ```
 
-Admin → System → Package can check npm/GitHub and one-click update (brief API downtime). If the default npm cache (`~/.npm`) has permission errors (root-owned `_cacache` files, EEXIST/EACCES), update uses a writable cache under the data home instead of sudo or repairing `~/.npm`. A failed install does not restart the gateway.
+Admin → System → Package can check npm/GitHub and one-click update (brief API downtime). HTTP update stays on by default (`OMNI_HTTP_UPDATE=true`); set `false` to require the CLI. Failed HTTP updates no longer return command logs in the JSON body. If the default npm cache (`~/.npm`) has permission errors (root-owned `_cacache` files, EEXIST/EACCES), update uses a writable cache under the data home instead of sudo or repairing `~/.npm`. A failed install does not restart the gateway.
+
+Admin → PM2 can still manage the **ysk-omni** app (restart, instances, memory, port, safe extra env). HTTP cannot set `script`, `cwd`, or `name`, and it drops `NODE_OPTIONS` / `LD_PRELOAD` / secret env keys.
 
 ## Port in use
 

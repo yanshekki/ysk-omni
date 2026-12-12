@@ -64,14 +64,90 @@ function asExecMode(v: unknown): 'fork' | 'cluster' {
   return v === 'cluster' ? 'cluster' : 'fork';
 }
 
+/** Env keys that must never be injected via PM2 HTTP/config (RCE / secret swap). */
+export const FORBIDDEN_PM2_ENV_KEYS = new Set(
+  [
+    'NODE_OPTIONS',
+    'NODE_OPTION',
+    'NODE_DEBUG',
+    'LD_PRELOAD',
+    'LD_LIBRARY_PATH',
+    'DYLD_INSERT_LIBRARIES',
+    'DYLD_LIBRARY_PATH',
+    'DYLD_FORCE_FLAT_NAMESPACE',
+    'OPENSSL_CONF',
+    'OPENSSL_ENGINES',
+    'BASH_ENV',
+    'ENV',
+    'SHELLOPTS',
+    'GCONV_PATH',
+    'GETCONF_DIR',
+    'IFS',
+    'HOSTALIASES',
+    'PERL5OPT',
+    'PERL5LIB',
+    'RUBYOPT',
+    'RUBYLIB',
+    'PYTHONPATH',
+    'PYTHONHOME',
+    'PYTHONSTARTUP',
+    'PHP_INI_SCAN_DIR',
+    'JAVA_TOOL_OPTIONS',
+    '_JAVA_OPTIONS',
+    'JDK_JAVA_OPTIONS',
+    'DOTNET_STARTUP_HOOKS',
+    'ENCRYPTION_KEY',
+    'ADMIN_BOOTSTRAP_KEY',
+    'DATABASE_URL',
+    'HF_TOKEN',
+    'PATH',
+    'PATHEXT',
+    'COMSPEC',
+    'PSMODULEPATH',
+  ].map((k) => k.toUpperCase()),
+);
+
+export function isForbiddenPm2EnvKey(key: string): boolean {
+  const k = key.trim().toUpperCase();
+  if (!k || FORBIDDEN_PM2_ENV_KEYS.has(k)) return true;
+  if (k.startsWith('LD_') || k.startsWith('DYLD_') || k.startsWith('NODE_OPTION')) {
+    return true;
+  }
+  return false;
+}
+
 function asEnvExtra(v: unknown): Record<string, string> {
   if (!v || typeof v !== 'object' || Array.isArray(v)) return {};
   const out: Record<string, string> = {};
   for (const [k, val] of Object.entries(v as Record<string, unknown>)) {
     if (!k || val == null) continue;
+    if (isForbiddenPm2EnvKey(k)) continue;
     out[k] = String(val);
   }
   return out;
+}
+
+function asRelativeLogPath(v: unknown, fallback: string): string {
+  const s = asString(v, fallback).replace(/\\/g, '/').trim() || fallback;
+  if (s.includes('..') || s.includes('\0') || path.isAbsolute(s)) return fallback;
+  return s;
+}
+
+/**
+ * HTTP Admin PM2 PUT: keep restart/memory/instances/env (safe keys) but lock
+ * process identity so a stolen session cannot run an arbitrary script.
+ */
+export function sanitizeHttpPm2Input(
+  input: Partial<Pm2RuntimeConfig> | Record<string, unknown> | null | undefined,
+): Record<string, unknown> {
+  const raw = { ...(input || {}) } as Record<string, unknown>;
+  delete raw.script;
+  delete raw.cwd;
+  raw.name = PM2_APP_NAME_DEFAULT;
+  raw.script = defaultPm2Config().script;
+  raw.watch = false;
+  if (raw.env_extra != null) raw.env_extra = asEnvExtra(raw.env_extra);
+  return raw;
 }
 
 /** Normalize partial user input into a full config */
@@ -82,13 +158,13 @@ export function normalizePm2Config(
   const d = base || defaultPm2Config();
   const raw = (input || {}) as Record<string, unknown>;
   return {
-    name: asString(raw.name, d.name).trim() || d.name,
-    script: asString(raw.script, d.script).trim() || d.script,
-    cwd: raw.cwd != null && String(raw.cwd).trim() ? String(raw.cwd).trim() : d.cwd,
+    name: PM2_APP_NAME_DEFAULT,
+    script: d.script,
+    cwd: d.cwd,
     instances: asInstances(raw.instances, d.instances),
     exec_mode: asExecMode(raw.exec_mode ?? d.exec_mode),
     autorestart: asBool(raw.autorestart, d.autorestart),
-    watch: asBool(raw.watch, d.watch),
+    watch: false,
     max_memory_restart: asString(raw.max_memory_restart, d.max_memory_restart),
     max_restarts: Math.max(0, asNumber(raw.max_restarts, d.max_restarts)),
     min_uptime: raw.min_uptime != null ? raw.min_uptime as string | number : d.min_uptime,
@@ -99,8 +175,8 @@ export function normalizePm2Config(
     ),
     merge_logs: asBool(raw.merge_logs, d.merge_logs),
     time: asBool(raw.time, d.time),
-    error_file: asString(raw.error_file, d.error_file),
-    out_file: asString(raw.out_file, d.out_file),
+    error_file: asRelativeLogPath(raw.error_file, d.error_file),
+    out_file: asRelativeLogPath(raw.out_file, d.out_file),
     env_extra: asEnvExtra(raw.env_extra ?? d.env_extra),
     preferred_runner:
       raw.preferred_runner === 'pm2' ? 'pm2' : 'ysk-omni',

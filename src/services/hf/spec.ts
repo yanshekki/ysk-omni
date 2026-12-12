@@ -89,23 +89,30 @@ const SKIP_PULL_NAME =
   /(^|\/)(README(\.[a-z]+)?|LICENSE.*|\.gitattributes)$/i;
 const SKIP_PULL_EXT =
   /\.(h5|msgpack|ot|pkl|png|jpg|jpeg|gif|webp|md|onnx|onnx_data|pth)$/i;
-const MAX_PULL_FILE_BYTES = 8 * 1024 * 1024 * 1024;
+export const DEFAULT_MAX_PULL_FILE_BYTES = 8 * 1024 * 1024 * 1024;
+
+function maxPullFileBytes(): number {
+  const n = Number(process.env.OMNI_PULL_MAX_BYTES);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : DEFAULT_MAX_PULL_FILE_BYTES;
+}
 
 /** GGUF first; else snapshot weights for whisper / diffusion repos. */
 export function pickPullFiles(
   files: Array<{ path: string; size?: number }>,
   requestedQuant?: string,
 ): Array<{ path: string; size?: number }> {
+  const maxBytes = maxPullFileBytes();
   const gguf = pickGgufFile(files, requestedQuant);
   if (gguf) {
     const meta = files.find((f) => f.path === gguf.path);
+    if ((meta?.size || 0) > maxBytes) return [];
     return [{ path: gguf.path, size: meta?.size }];
   }
   const raw = files.filter((f) => {
     if (!f.path || f.path.endsWith('/')) return false;
     if (SKIP_PULL_NAME.test(f.path) || SKIP_PULL_EXT.test(f.path)) return false;
     if (/(^|\/)zs2_576w\//i.test(f.path)) return false;
-    if ((f.size || 0) > MAX_PULL_FILE_BYTES) return false;
+    if ((f.size || 0) > maxBytes) return false;
     return (
       /\.(bin|safetensors|json|txt|model)$/i.test(f.path) ||
       /model_index\.json$/i.test(f.path)

@@ -70,6 +70,12 @@ describe('pickPullFiles / inferRuntimeFromFilenames', () => {
     expect(picked).toEqual([{ path: 'model-Q4_K_M.gguf', size: 100 }]);
   });
 
+  it('rejects oversized GGUF the same as other weights', () => {
+    expect(
+      pickPullFiles([{ path: 'model-Q4_K_M.gguf', size: 9 * 1024 * 1024 * 1024 }]),
+    ).toEqual([]);
+  });
+
   it('snapshots faster-whisper weights', () => {
     const picked = pickPullFiles([
       { path: 'README.md', size: 10 },

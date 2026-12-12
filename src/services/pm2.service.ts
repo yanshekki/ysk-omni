@@ -22,6 +22,7 @@ import {
   packageRoot,
   pm2RuntimeConfigPath,
   readPm2Config,
+  sanitizeHttpPm2Input,
   writePm2Config,
 } from './pm2-config';
 import { ExceptionFactory } from '../exceptions/exception.factory';
@@ -237,7 +238,7 @@ export class Pm2Service {
 
   saveConfig(input: Partial<Pm2RuntimeConfig> | Record<string, unknown>): Pm2RuntimeConfig {
     const current = readPm2Config();
-    return writePm2Config(normalizePm2Config(input, current));
+    return writePm2Config(normalizePm2Config(sanitizeHttpPm2Input(input), current));
   }
 
   /** Env files that may hold PORT for this install (project + ysk-omni home). */

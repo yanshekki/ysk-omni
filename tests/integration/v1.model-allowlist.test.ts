@@ -90,6 +90,28 @@ describe('v1 API key model allowlist', () => {
     expect(body.choices[0]?.message?.content).toContain('allowlist-ping');
   });
 
+  it('POST /v1/models/pull still works for unrestricted client keys', async () => {
+    if (!h) return;
+    const res = await apiFetch(h.baseUrl, '/v1/models/pull', {
+      method: 'POST',
+      key: h.clientKey,
+      body: { model: 'ysk-omni/not-a-real-repo-xyz' },
+    });
+    expect(res.status).toBe(200);
+  });
+
+  it('POST /v1/models/pull honors a non-empty allowlist', async () => {
+    if (!h) return;
+    const res = await apiFetch(h.baseUrl, '/v1/models/pull', {
+      method: 'POST',
+      key: echoOnlyKey,
+      body: { model: 'Qwen/Qwen2.5-0.5B-Instruct-GGUF' },
+    });
+    expect(res.status).toBe(403);
+    const body = res.json as { error?: { code?: string } };
+    expect(body.error?.code).toBe('model_not_allowed');
+  });
+
   it('admin create key stores allowedModels', async () => {
     if (!h) return;
     const created = await apiFetch(h.baseUrl, '/admin/api/keys', {

@@ -211,11 +211,11 @@ export const RUNTIME_SPECS: RuntimeSpec[] = [
     support: { darwin: 'full', linux: 'full', win32: 'partial' },
     install: {
       darwin:
-        'docker run -p 8880:8880 ghcr.io/remsky/kokoro-fastapi-cpu:latest\nexport OMNI_TTS_URL=http://127.0.0.1:8880',
+        'docker run -p 127.0.0.1:8880:8880 ghcr.io/remsky/kokoro-fastapi-cpu:latest\nexport OMNI_TTS_URL=http://127.0.0.1:8880',
       linux:
-        'docker run -p 8880:8880 ghcr.io/remsky/kokoro-fastapi-cpu:latest\nexport OMNI_TTS_URL=http://127.0.0.1:8880',
+        'docker run -p 127.0.0.1:8880:8880 ghcr.io/remsky/kokoro-fastapi-cpu:latest\nexport OMNI_TTS_URL=http://127.0.0.1:8880',
       win32:
-        'docker run -p 8880:8880 ghcr.io/remsky/kokoro-fastapi-cpu:latest\nset OMNI_TTS_URL=http://127.0.0.1:8880',
+        'docker run -p 127.0.0.1:8880:8880 ghcr.io/remsky/kokoro-fastapi-cpu:latest\nset OMNI_TTS_URL=http://127.0.0.1:8880',
     },
     notes: {
       darwin: 'OpenAI POST /v1/audio/speech. Gateway uses OMNI_TTS_URL.',
@@ -319,7 +319,7 @@ export const INSTALL_STEPS: Record<
         '--name',
         'ysk-omni-kokoro',
         '-p',
-        '8880:8880',
+        '127.0.0.1:8880:8880',
         'ghcr.io/remsky/kokoro-fastapi-cpu:latest',
       ],
     ],
@@ -331,7 +331,7 @@ export const INSTALL_STEPS: Record<
         '--name',
         'ysk-omni-kokoro',
         '-p',
-        '8880:8880',
+        '127.0.0.1:8880:8880',
         'ghcr.io/remsky/kokoro-fastapi-cpu:latest',
       ],
     ],
@@ -343,7 +343,7 @@ export const INSTALL_STEPS: Record<
         '--name',
         'ysk-omni-kokoro',
         '-p',
-        '8880:8880',
+        '127.0.0.1:8880:8880',
         'ghcr.io/remsky/kokoro-fastapi-cpu:latest',
       ],
     ],

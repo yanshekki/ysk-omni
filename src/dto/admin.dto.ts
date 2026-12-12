@@ -88,3 +88,34 @@ export const adminUpdateSettingsSchema = z.object({
   defaultModel: z.string().min(1).max(128).optional(),
   adminPanelEnabled: z.boolean().optional(),
 });
+
+/** Admin PM2 PUT: extra keys are stripped; dangerous fields are ignored in pm2-config. */
+export const adminPm2ConfigSchema = z.object({
+  restart: z.boolean().optional(),
+  port: z.coerce.number().int().min(1).max(65535).optional(),
+  name: z.string().max(64).optional(),
+  script: z.string().max(256).optional(),
+  cwd: z.string().max(512).optional(),
+  instances: z
+    .union([z.literal('max'), z.coerce.number().int().min(1).max(64)])
+    .optional(),
+  exec_mode: z.enum(['fork', 'cluster']).optional(),
+  autorestart: z.boolean().optional(),
+  watch: z.boolean().optional(),
+  max_memory_restart: z.string().max(32).optional(),
+  max_restarts: z.coerce.number().int().min(0).max(10_000).optional(),
+  min_uptime: z.union([z.string().max(32), z.number()]).optional(),
+  restart_delay: z.coerce.number().int().min(0).max(120_000).optional(),
+  exp_backoff_restart_delay: z.coerce.number().int().min(0).max(120_000).optional(),
+  merge_logs: z.boolean().optional(),
+  time: z.boolean().optional(),
+  error_file: z.string().max(256).optional(),
+  out_file: z.string().max(256).optional(),
+  env_extra: z
+    .record(
+      z.string().max(128),
+      z.union([z.string().max(4096), z.number(), z.boolean()]),
+    )
+    .optional(),
+  preferred_runner: z.enum(['ysk-omni', 'pm2']).optional(),
+});
