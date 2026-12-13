@@ -4,6 +4,40 @@ Newest first. Every version from 1.0.0 is grouped by category. `README.md` shows
 
 Entries come from git history, tags, and GitHub Releases.
 
+## 1.1.4 — 2026-12-13
+
+### Fixes
+
+- **llama-server Flash Attention argv:** `OMNI_LLAMA_FLASH_ATTN=1` now passes `--flash-attn on`. llama.cpp v1.1.1 (and current nightlies) take `on|off|auto`; a bare `--flash-attn` consumed the next argument (for example `--embeddings`).
+
+### Security
+
+- **PM2 config (F-07):** Admin form save keeps already-saved `NODE_OPTIONS` and other process-injection env keys (HTTP still cannot set or clear them). Already-saved absolute log paths are kept; HTTP cannot set a new absolute path. App name, script, cwd, and watch stay locked on HTTP PUT and are read-only in Admin.
+- **Vision SSRF (F-08):** Public IPv6 literal image URLs (including Node 26 hostnames with brackets) fetch without DNS. Hex IPv4-mapped addresses such as `::ffff:7f00:1` are treated as IPv4 and blocked when they map to loopback, private, link-local, or metadata space.
+- **Model pull (F-03):** Downloads still honour the idle socket timeout and now also abort after a 24h wall-clock cap (`OMNI_PULL_MAX_DURATION_MS`) so a trickle of bytes cannot run forever.
+- **Media at rest (F-09):** Reading a legacy plaintext media file rewrites it as AES-256-GCM via a temp file + rename (the original is not truncated in place). The bytes returned to the caller are the plaintext already read. Chat prompts were already encrypted. Media and job `prompt` columns stay plaintext so Admin search (`contains`) keeps working.
+- **CSP (F-18):** `style-src-elem` is `'self'` only. The disabled-admin page loads `/admin/disabled.css` and `/admin/disabled.js` (no inline `<style>` / `<script>`). Admin element `style=""` attributes still need `style-src-attr 'unsafe-inline'`.
+- Production hosts should run Node ≥22.24.0, ≥24.24.0, or ≥26.15.0 (2026-12-09 security releases: CVE-2026-143941 HTTP/2 use-after-free, CVE-2026-143942 TLS `authorized` after renegotiation, CVE-2026-143943 bracketed IPv6 SAN matching, CVE-2026-143948 PEM passphrase prompt, and siblings). As of 2026-12-13 those are the current builds on those lines. Package `engines` stay `>=20`. CI stays on Node 24.
+- Override transitive `effect` **3.21.0 → 3.22.6** (GHSA-7589-6fvf-x4pw / CVE-2026-121707, High: ReDoS in `Schema.TemplateLiteral`; patched in 3.22.1). Comes in through `prisma@6.19.3` → `@prisma/config`. Prisma 7/8 are held.
+
+### Dependency upgrades
+
+- `typescript-eslint` 8.74.0 → 8.75.0, including the matching `@typescript-eslint/*` (`no-unused-vars` suggestions for unused type aliases and interfaces; rule-tester skip preservation; typescript-estree filename lowercasing). This repo uses `tseslint.configs.recommended` (not type-checked). Canary 8.75.1-alpha.* is not taken.
+- `helmet` 8.3.0 → 8.3.1 (latest 8.x). helmet 9 (2026-12-09) is held.
+- `tsx` 4.23.15 → 4.23.16.
+- Lockfile `@types/node` 22.20.7 → 22.20.8 (latest 22.x; stay off 24/26).
+- Transitive `qs` override **6.17.1 → 6.17.2** (parse/stringify fixes, including cyclic object merge without unbounded recursion).
+- Transitive `effect` override **3.21.0 → 3.22.6** (see Security). Other direct dependencies were already at the latest within-major version in the lockfile and were not changed.
+
+### Internal/CI
+
+- Bump the package version to 1.1.4, update Admin fixtures, and rebuild the Admin bundle so the sidebar shows v1.1.4.
+- Operations docs (English and 中文) re-check the Node current builds as of 2026-12-13: 22.24.0, 24.24.0, and 26.15.0. Production floor is ≥22.24.0, ≥24.24.0, or ≥26.15.0. `engines` and CI Node 24 are unchanged.
+- Runtime docs (English and 中文): llama.cpp latest stable remains v1.1.1 (2026-12-04); vLLM 0.35.0 (2026-12-08) deprecates `python -m vllm.entrypoints.openai.api_server` for removal in v0.37.0. Omni still uses `vllm serve` by default. Unit test that `--flash-attn on` is passed and does not consume `--embeddings`.
+
+GitHub Release: https://github.com/yanshekki/ysk-omni/releases/tag/v1.1.4
+Compare: https://github.com/yanshekki/ysk-omni/compare/v1.1.3...v1.1.4
+
 ## 1.1.3 — 2026-12-13
 
 ### Security

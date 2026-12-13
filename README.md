@@ -10,7 +10,7 @@ Language: [中文](README.zh.md) · English
 | **Website** | [https://ysk.hk/](https://ysk.hk/) |
 | **Product** | [https://ysk.hk/products/ysk-omni](https://ysk.hk/products/ysk-omni) |
 | **Contact** | [email@ysk.hk](mailto:email@ysk.hk) |
-| **Version** | 1.1.3 |
+| **Version** | 1.1.4 |
 | **License** | MIT |
 | **CLI** | `ysk-omni` · alias `ysko` |
 | **Default port** | **3850** |
@@ -39,7 +39,11 @@ curl -sS http://127.0.0.1:3850/v1/models \
 
 ## Changelog
 
-### Unreleased
+### 1.1.4 — 2026-12-13
+
+### Fixes
+
+- **llama-server Flash Attention argv:** `OMNI_LLAMA_FLASH_ATTN=1` now passes `--flash-attn on`. llama.cpp v1.1.1 (and current nightlies) take `on|off|auto`; a bare `--flash-attn` consumed the next argument (for example `--embeddings`).
 
 ### Security
 
@@ -48,6 +52,16 @@ curl -sS http://127.0.0.1:3850/v1/models \
 - **Model pull (F-03):** Downloads still honour the idle socket timeout and now also abort after a 24h wall-clock cap (`OMNI_PULL_MAX_DURATION_MS`) so a trickle of bytes cannot run forever.
 - **Media at rest (F-09):** Reading a legacy plaintext media file rewrites it as AES-256-GCM via a temp file + rename (the original is not truncated in place). The bytes returned to the caller are the plaintext already read. Chat prompts were already encrypted. Media and job `prompt` columns stay plaintext so Admin search (`contains`) keeps working.
 - **CSP (F-18):** `style-src-elem` is `'self'` only. The disabled-admin page loads `/admin/disabled.css` and `/admin/disabled.js` (no inline `<style>` / `<script>`). Admin element `style=""` attributes still need `style-src-attr 'unsafe-inline'`.
+- Production hosts should run Node ≥22.24.0, ≥24.24.0, or ≥26.15.0 (2026-12-09 security releases). Package `engines` stay `>=20`. CI stays on Node 24.
+- Override transitive `effect` **3.21.0 → 3.22.6** (GHSA-7589-6fvf-x4pw). Prisma 7/8 are held.
+
+### Dependency upgrades
+
+- `typescript-eslint` 8.74.0 → 8.75.0. `helmet` 8.3.0 → 8.3.1 (helmet 9 held). `tsx` 4.23.15 → 4.23.16. `@types/node` 22.20.7 → 22.20.8. `qs` override 6.17.1 → 6.17.2. `effect` override 3.21.0 → 3.22.6.
+
+### Internal/CI
+
+- Bump the package version to 1.1.4, update Admin fixtures, and rebuild the Admin bundle so the sidebar shows v1.1.4.
 
 ### 1.1.3 — 2026-12-13
 
@@ -83,19 +97,6 @@ curl -sS http://127.0.0.1:3850/v1/models \
 
 - Bump the package version to 1.1.2, update Admin fixtures, and rebuild the Admin bundle so the sidebar shows v1.1.2.
 - Unit tests for the npm-cache probe, fallback, retry, and failure copy, plus a real `npm view ysk-omni` check against an unwritable isolated cache.
-
-### 1.1.1 — 2026-12-11
-
-### Fixes
-
-- **Admin dark-theme contrast and thinking scroll:** Footer, focused inputs, and the queue dead-letter banner stay readable in Obsidian Dark (dedicated `--footer-*` and `--input-bg-focus` tokens instead of treating `--text-main` as a background). The thinking pane keeps `overflow-y: auto` / `overscroll-behavior: contain` and stays stuck to the latest line while streaming unless the user scrolls up.
-- **Ship curated catalog JSON with the published package:** `tsc` emits `dist/catalog/curated.json` (value-import plus `scripts/copy-catalog-json.cjs` after `tsc` in `npm run build` and `prepare.cjs`). Admin `GET /admin/api/catalog` no longer 500s with `ENOENT` on an npm install that has `dist/` but no `src/`.
-- **Admin table overflow:** Long table and list-row values (chat request ids, model ids, JSON previews, keys, catalog, media, audit, usage) stay on one line with CSS `text-overflow: ellipsis`. The full string is on a native `title` tooltip. Chat transcripts, thinking panes, and detail `.pre` blocks are not truncated.
-
-### Internal/CI
-
-- Bump the package version to 1.1.1, update Admin fixtures, and rebuild the Admin bundle so the sidebar shows v1.1.1.
-- Add packaging tests that fail if `dist/catalog/curated.json` is missing from the build or from `npm pack`, and Admin tests for table ellipsis plus hover titles.
 
 Full changelog: [CHANGELOG.md](./CHANGELOG.md).
 

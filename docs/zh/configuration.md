@@ -40,12 +40,12 @@
 | `OMNI_LLAMA_SERVER` | `llama-server` 路徑 |
 | `OMNI_LLAMA_N_GPU_LAYERS` | 預設 `-1`（全部層）。`0`＝CPU |
 | `OMNI_LLAMA_CTX_SIZE` | 可選傳給 `llama-server` 的 `--ctx-size` |
-| `OMNI_LLAMA_FLASH_ATTN` | `1`＝傳遞 `--flash-attn` 給 `llama-server` |
+| `OMNI_LLAMA_FLASH_ATTN` | `1`＝傳遞 `--flash-attn on` 給 `llama-server`（llama.cpp v1.1.1 起需要 on/off/auto） |
 | `OMNI_LLAMA_EMBEDDINGS` | `1`＝為 `llama-server` 啟用 `--embeddings` |
 | `OMNI_MLX_SERVER` | `mlx_lm.server` 路徑覆寫（Apple Silicon） |
 | `OMNI_OLLAMA_URL` | Ollama 基底網址（預設 `http://127.0.0.1:11434`） |
 | `OMNI_VLLM` | vLLM 二進位或 Python 直譯器 |
-| `OMNI_VLLM_MODULE` | `1`＝`python -m vllm.entrypoints.openai.api_server` |
+| `OMNI_VLLM_MODULE` | `1`＝`python -m vllm.entrypoints.openai.api_server`（vLLM 0.35.0 起已棄用，0.37.0 移除）。預設用 `vllm serve` |
 | `OMNI_EMBEDDINGS_URL` | 可選獨立 OpenAI 形狀 `/v1/embeddings` worker |
 | `OMNI_IMAGE_URL`／`OMNI_TTS_URL`／`OMNI_STT_URL`／`OMNI_VIDEO_URL` | OpenAI 形狀媒體 worker |
 | `OMNI_MAX_CONCURRENT` | 進行中的對話工作（亦種子佇列併發） |

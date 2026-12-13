@@ -23,12 +23,14 @@ describe('llama-server spawn/proxy', () => {
   let prevHome = '';
   let prevOverride = '';
   let prevGpu = '';
+  let prevFlash = '';
 
   beforeEach(() => {
     prevPath = process.env.PATH || '';
     prevHome = process.env.OMNI_HOME || '';
     prevOverride = process.env.OMNI_LLAMA_SERVER || '';
     prevGpu = process.env.OMNI_LLAMA_N_GPU_LAYERS || '';
+    prevFlash = process.env.OMNI_LLAMA_FLASH_ATTN || '';
   });
 
   afterEach(async () => {
@@ -41,6 +43,8 @@ describe('llama-server spawn/proxy', () => {
     else delete process.env.OMNI_LLAMA_SERVER;
     if (prevGpu) process.env.OMNI_LLAMA_N_GPU_LAYERS = prevGpu;
     else delete process.env.OMNI_LLAMA_N_GPU_LAYERS;
+    if (prevFlash) process.env.OMNI_LLAMA_FLASH_ATTN = prevFlash;
+    else delete process.env.OMNI_LLAMA_FLASH_ATTN;
     for (const d of dirs.splice(0)) {
       fs.rmSync(d, { recursive: true, force: true });
     }
@@ -76,6 +80,22 @@ describe('llama-server spawn/proxy', () => {
     process.env.OMNI_LLAMA_N_GPU_LAYERS = '0';
     expect(llamaGpuLayers()).toBe(0);
     expect(llamaServerArgs('/tmp/model.gguf', 19001)).toContain('0');
+  });
+
+  it('llamaServerArgs passes --flash-attn on when OMNI_LLAMA_FLASH_ATTN is set', () => {
+    delete process.env.OMNI_LLAMA_FLASH_ATTN;
+    expect(llamaServerArgs('/tmp/model.gguf', 19001)).not.toContain('--flash-attn');
+    process.env.OMNI_LLAMA_FLASH_ATTN = '1';
+    const args = llamaServerArgs('/tmp/model.gguf', 19001);
+    const i = args.indexOf('--flash-attn');
+    expect(i).toBeGreaterThanOrEqual(0);
+    expect(args[i + 1]).toBe('on');
+    expect(args.slice(i + 2)).not.toContain('--flash-attn');
+    const withEmb = llamaServerArgs('/tmp/model.gguf', 19001, { embeddings: true });
+    const fa = withEmb.indexOf('--flash-attn');
+    expect(withEmb[fa + 1]).toBe('on');
+    expect(withEmb).toContain('--embeddings');
+    expect(withEmb[fa + 1]).not.toBe('--embeddings');
   });
 
   it('chatLlamaServer spawns the binary and proxies OpenAI chat JSON', async () => {
