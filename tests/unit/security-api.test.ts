@@ -414,4 +414,18 @@ describe('F-18 CSP', () => {
     expect(src).toMatch(/'style-src-elem': \["'self'"\]/);
     expect(src).toMatch(/'style-src-attr': \["'unsafe-inline'"\]/);
   });
+
+  it('disabled-admin page uses same-origin CSS/JS (no inline style/script)', () => {
+    const html = readFileSync(
+      join(process.cwd(), 'public/admin/disabled.html'),
+      'utf8',
+    );
+    expect(html).not.toMatch(/<style[\s>]/i);
+    expect(html).not.toMatch(/<script(?![^>]*\bsrc=)/i);
+    expect(html).toContain('href="/admin/disabled.css"');
+    expect(html).toContain('src="/admin/disabled.js"');
+    const app = readFileSync(join(process.cwd(), 'src/app.ts'), 'utf8');
+    expect(app).toContain("'/disabled.css'");
+    expect(app).toContain("'/disabled.js'");
+  });
 });
