@@ -1,8 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
+  assertResolvedPublicHost,
+  embeddedIpv4,
   isBlockedHostname,
   isBlockedIp,
   parsePublicHttpUrl,
+  resolvePublicConnectIp,
+  stripIpBrackets,
 } from '../../src/utils/ssrf';
 
 describe('ssrf guards', () => {
@@ -28,5 +32,33 @@ describe('ssrf guards', () => {
     expect(parsePublicHttpUrl('https://example.com/a.png').hostname).toBe(
       'example.com',
     );
+  });
+
+  it('strips Node 26 IPv6 hostname brackets and does not DNS-lookup literals', async () => {
+    expect(stripIpBrackets('[2606:4700:4700::1111]')).toBe(
+      '2606:4700:4700::1111',
+    );
+    expect(embeddedIpv4('::ffff:7f00:1')).toBe('127.0.0.1');
+    const lookup = vi.fn(async () => {
+      throw new Error('lookup should not run for IP literals');
+    });
+    const pinned = await resolvePublicConnectIp(
+      '[2606:4700:4700::1111]',
+      lookup as never,
+    );
+    expect(pinned).toEqual({ address: '2606:4700:4700::1111', family: 6 });
+    expect(lookup).not.toHaveBeenCalled();
+    await expect(
+      assertResolvedPublicHost('[2606:4700:4700::1111]', lookup as never),
+    ).resolves.toBeUndefined();
+    expect(lookup).not.toHaveBeenCalled();
+    await expect(
+      assertResolvedPublicHost('[::ffff:7f00:1]', lookup as never),
+    ).rejects.toThrow(/blocked/);
+    expect(parsePublicHttpUrl('https://[2606:4700:4700::1111]/a.png').hostname).toBe(
+      '2606:4700:4700::1111',
+    );
+    expect(() => parsePublicHttpUrl('https://[::1]/a.png')).toThrow();
+    expect(() => parsePublicHttpUrl('https://[::ffff:7f00:1]/a.png')).toThrow();
   });
 });

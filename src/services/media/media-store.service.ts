@@ -5,6 +5,7 @@ import { prisma } from '../../config/database';
 import { env } from '../../config/env';
 import { ExceptionFactory } from '../../exceptions/exception.factory';
 import { encryptionService } from '../encryption.service';
+import { replaceFileAtomic } from '../../utils/atomic-write';
 import { createId } from '../../utils/id';
 import { toPersistentApiKeyId } from '../../utils/api-key-id';
 import type { MediaKind } from './providers/media-provider.interface';
@@ -25,6 +26,17 @@ export type StoredMediaAsset = {
 
 function mediaRoot(): string {
   return path.join(env.storageDir, 'media');
+}
+
+/** Resolve a stored relative path under the media root. Rejects `..` / absolute paths. */
+export function resolveMediaFilePath(storagePath: string): string {
+  const root = path.resolve(mediaRoot());
+  const full = path.resolve(root, storagePath);
+  const rel = path.relative(root, full);
+  if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) {
+    throw ExceptionFactory.notFound('Media asset');
+  }
+  return full;
 }
 
 export function extForMime(mime: string): string {
@@ -78,11 +90,10 @@ export class MediaStoreService {
     const id = createId();
     const ext = extForMime(input.mime);
     const rel = path.join(id.slice(0, 2), `${id}${ext}`);
-    const full = path.join(mediaRoot(), rel);
+    const full = resolveMediaFilePath(rel);
     await fs.mkdir(path.dirname(full), { recursive: true, mode: 0o700 });
     const packed = encryptionService.encryptToPacked(input.bytes);
-    await fs.writeFile(full, packed, { mode: 0o600 });
-    await fs.chmod(full, 0o600).catch(() => undefined);
+    await replaceFileAtomic(full, packed, 0o600);
 
     const checksumSha256 = createHash('sha256')
       .update(input.bytes)
@@ -130,9 +141,20 @@ export class MediaStoreService {
       where: { id, apiKeyId: owner, deletedAt: null },
     });
     if (!row) throw ExceptionFactory.notFound('Media asset');
-    const full = path.join(mediaRoot(), row.storagePath);
+    const full = resolveMediaFilePath(row.storagePath);
     const raw = await fs.readFile(full);
     const bytes = encryptionService.decryptPackedOrPlain(raw);
+    if (!encryptionService.isPacked(raw)) {
+      try {
+        await replaceFileAtomic(
+          full,
+          encryptionService.encryptToPacked(bytes),
+          0o600,
+        );
+      } catch {
+        /* original file is left intact; still return the bytes we read */
+      }
+    }
     return { bytes, mime: row.mime, originalName: row.originalName };
   }
 

@@ -1,8 +1,12 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { execSync } from 'node:child_process';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { prisma } from '../../src/config/database';
-import { mediaStoreService } from '../../src/services/media/media-store.service';
+import {
+  mediaStoreService,
+  resolveMediaFilePath,
+} from '../../src/services/media/media-store.service';
+import * as atomicWrite from '../../src/utils/atomic-write';
 import { scryptHash, apiKeyPrefix } from '../../src/utils/api-key-crypto';
 
 describe('mediaStoreService', () => {
@@ -111,6 +115,59 @@ describe('mediaStoreService', () => {
     });
     const read = await mediaStoreService.readBytes(id, keyId);
     expect(read.bytes.equals(png)).toBe(true);
+    const { encryptionService } = await import(
+      '../../src/services/encryption.service'
+    );
+    const onDisk = await fsp.readFile(full);
+    expect(encryptionService.isPacked(onDisk)).toBe(true);
+    const reread = await mediaStoreService.readBytes(id, keyId);
+    expect(reread.bytes.equals(png)).toBe(true);
+  });
+
+  it('failed rewrite leaves the original file and still returns the original bytes', async () => {
+    if (!dbOk) return;
+    const { promises: fsp } = await import('node:fs');
+    const path = await import('node:path');
+    const { env } = await import('../../src/config/env');
+    const { createId } = await import('../../src/utils/id');
+    const { encryptionService } = await import(
+      '../../src/services/encryption.service'
+    );
+    const id = createId();
+    const rel = path.join(id.slice(0, 2), `${id}.png`);
+    const full = path.join(env.storageDir, 'media', rel);
+    const png = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+      'base64',
+    );
+    await fsp.mkdir(path.dirname(full), { recursive: true });
+    await fsp.writeFile(full, png);
+    await prisma.mediaAsset.create({
+      data: {
+        id,
+        apiKeyId: keyId,
+        kind: 'image',
+        mime: 'image/png',
+        byteSize: png.length,
+        storagePath: rel.replace(/\\/g, '/'),
+        checksumSha256: 'legacy-fail',
+        originalName: 'legacy-fail.png',
+        source: 'generation',
+        provider: 'test',
+      },
+    });
+    const spy = vi
+      .spyOn(atomicWrite, 'replaceFileAtomic')
+      .mockRejectedValueOnce(new Error('ENOSPC'));
+    try {
+      const read = await mediaStoreService.readBytes(id, keyId);
+      expect(read.bytes.equals(png)).toBe(true);
+      const onDisk = await fsp.readFile(full);
+      expect(onDisk.equals(png)).toBe(true);
+      expect(encryptionService.isPacked(onDisk)).toBe(false);
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it('saves wav with a .wav storage path', async () => {
@@ -128,5 +185,13 @@ describe('mediaStoreService', () => {
     expect(stored.mime).toBe('audio/wav');
     const read = await mediaStoreService.readBytes(stored.id, keyId);
     expect(read.bytes.equals(wav)).toBe(true);
+  });
+
+  it('rejects storage paths that escape the media root', () => {
+    expect(() => resolveMediaFilePath('../secret.bin')).toThrow();
+    expect(() => resolveMediaFilePath('/etc/passwd')).toThrow();
+    const ok = resolveMediaFilePath('ab/abc.png');
+    expect(ok.includes('ab')).toBe(true);
+    expect(ok.endsWith('abc.png')).toBe(true);
   });
 });

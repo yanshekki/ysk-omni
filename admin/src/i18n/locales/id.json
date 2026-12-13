@@ -1227,7 +1227,9 @@
     "msgBothRunners": "Kedua runner terdeteksi; pid {pid} ysk-omni juga memegang sumber daya. Pilih satu lewat Switch.",
     "msgError": "Galat PM2: {error}",
     "msgSwitchPm2": "Beralih ke PM2… Gateway akan mulai ulang di bawah PM2 dalam beberapa detik.",
-    "msgSwitchGctoac": "Beralih ke ysk-omni… Gateway akan mulai ulang sebagai proses terlepas dalam beberapa detik."
+    "msgSwitchGctoac": "Beralih ke ysk-omni… Gateway akan mulai ulang sebagai proses terlepas dalam beberapa detik.",
+    "identityLockedHint": "Nama app, script, working directory, dan watch tidak bisa diubah lewat HTTP. Sunting pm2.runtime.json di host.",
+    "reservedEnvHint": "NODE_OPTIONS dan kunci injeksi proses lain tidak bisa di-set atau dihapus lewat HTTP. Nilai tersimpan tetap dipakai."
   },
   "system": {
     "title": "Sistem",

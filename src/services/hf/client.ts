@@ -14,6 +14,22 @@ function pullTimeoutMs(): number {
   return Number.isFinite(n) && n > 0 ? Math.floor(n) : 600_000;
 }
 
+/** Wall-clock cap so a trickle of bytes cannot run forever. Default 24h. */
+export const DEFAULT_PULL_MAX_DURATION_MS = 24 * 60 * 60 * 1000;
+
+export function pullMaxDurationMs(): number {
+  const n = Number(process.env.OMNI_PULL_MAX_DURATION_MS);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : DEFAULT_PULL_MAX_DURATION_MS;
+}
+
+export function pullDeadlineExceeded(
+  startedAt: number,
+  now = Date.now(),
+  maxDurationMs = pullMaxDurationMs(),
+): boolean {
+  return now - startedAt > maxDurationMs;
+}
+
 function pullMaxBytes(dest: string): number {
   return maxBytesForPullFile(dest);
 }
@@ -252,9 +268,16 @@ export function downloadResume(
   dest: string,
   onBytes: (bytes: number, total?: number) => void,
   hops = 0,
+  startedAt = Date.now(),
 ): Promise<void> {
   const maxBytes = pullMaxBytes(dest);
   const timeoutMs = pullTimeoutMs();
+  const remainingMs = pullMaxDurationMs() - (Date.now() - startedAt);
+  if (remainingMs <= 0 || pullDeadlineExceeded(startedAt)) {
+    unlinkQuiet(dest);
+    return Promise.reject(new Error('download exceeded total time limit'));
+  }
+  const socketTimeoutMs = Math.max(1, Math.min(timeoutMs, remainingMs));
   return new Promise((resolve, reject) => {
     let existing = fs.existsSync(dest) ? fs.statSync(dest).size : 0;
     if (existing > maxBytes) {
@@ -282,13 +305,13 @@ export function downloadResume(
           reject(new Error('redirect not https'));
           return;
         }
-        downloadResume(next.toString(), dest, onBytes, hops + 1).then(resolve, reject);
+        downloadResume(next.toString(), dest, onBytes, hops + 1, startedAt).then(resolve, reject);
         return;
       }
       if (res.statusCode === 416) {
         res.resume();
         unlinkQuiet(dest);
-        downloadResume(url, dest, onBytes, hops).then(resolve, reject);
+        downloadResume(url, dest, onBytes, hops, startedAt).then(resolve, reject);
         return;
       }
       if ((res.statusCode || 0) >= 400) {
@@ -323,6 +346,10 @@ export function downloadResume(
           fail(new Error('download exceeds size cap'));
           return;
         }
+        if (pullDeadlineExceeded(startedAt)) {
+          fail(new Error('download exceeded total time limit'));
+          return;
+        }
         onBytes(bytes, total);
       });
       res.pipe(out);
@@ -332,7 +359,7 @@ export function downloadResume(
       out.on('error', (err) => fail(err instanceof Error ? err : new Error(String(err))));
     });
     req.on('error', reject);
-    req.setTimeout(timeoutMs, () => {
+    req.setTimeout(socketTimeoutMs, () => {
       req.destroy();
       unlinkQuiet(dest);
       reject(new Error('download timed out'));

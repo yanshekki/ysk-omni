@@ -1227,7 +1227,9 @@
     "msgBothRunners": "Ambos os executores detetados; o pid {pid} do ysk-omni também retém recursos. Prefira um via Mudar.",
     "msgError": "Erro PM2: {error}",
     "msgSwitchPm2": "A mudar para PM2… A gateway reiniciará sob PM2 em poucos segundos.",
-    "msgSwitchGctoac": "A mudar para ysk-omni… A gateway reiniciará como processo destacado em poucos segundos."
+    "msgSwitchGctoac": "A mudar para ysk-omni… A gateway reiniciará como processo destacado em poucos segundos.",
+    "identityLockedHint": "O nome, o script, o diretório de trabalho e o watch não podem ser alterados via HTTP. Edite pm2.runtime.json no anfitrião.",
+    "reservedEnvHint": "NODE_OPTIONS e outras chaves de injeção de processo não podem ser definidas nem limpas via HTTP. Os valores já guardados mantêm-se."
   },
   "system": {
     "title": "Sistema",

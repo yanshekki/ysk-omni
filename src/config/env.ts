@@ -115,6 +115,15 @@ const envSchema = z.object({
     .default(128 * 1024 * 1024 * 1024),
   /** Idle timeout for a Hugging Face download socket (ms). */
   OMNI_PULL_TIMEOUT_MS: z.coerce.number().int().positive().default(600_000),
+  /**
+   * Wall-clock cap for a Hugging Face download (ms). Default 24h so large
+   * GGUF pulls still finish on slow links; idle timeout stays separate.
+   */
+  OMNI_PULL_MAX_DURATION_MS: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(24 * 60 * 60 * 1000),
 
   CORS_ORIGINS: z.string().default('http://localhost:3850,http://127.0.0.1:3850'),
   RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(60_000),
