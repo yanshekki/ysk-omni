@@ -187,6 +187,8 @@ describe('inlineRemoteImageUrls', () => {
       'http://169.254.169.254/latest/meta-data',
       'http://[::1]/a.png',
       'http://[::ffff:7f00:1]/a.png',
+      'http://[::7f00:1]/a.png',
+      'http://[::127.0.0.1]/a.png',
       'file:///etc/passwd',
       'http://localhost/x.png',
     ];

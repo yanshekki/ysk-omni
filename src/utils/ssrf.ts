@@ -24,6 +24,8 @@ blockV4.addSubnet('224.0.0.0', 4, 'ipv4');
 const blockV6 = new BlockList();
 blockV6.addAddress('::1', 'ipv6');
 blockV6.addAddress('::', 'ipv6');
+// Deprecated IPv4-compatible ::/96 (covers ::7f00:1 when hex unwrap fails).
+blockV6.addSubnet('::', 96, 'ipv6');
 blockV6.addSubnet('fc00::', 7, 'ipv6');
 blockV6.addSubnet('fe80::', 10, 'ipv6');
 blockV6.addSubnet('ff00::', 8, 'ipv6');
@@ -51,41 +53,88 @@ export function stripIpBrackets(host: string): string {
   return s;
 }
 
-function hexPairToIpv4(aHex: string, bHex: string): string | null {
-  if (!/^[0-9a-f]{1,4}$/i.test(aHex) || !/^[0-9a-f]{1,4}$/i.test(bHex)) {
-    return null;
-  }
-  const a = Number.parseInt(aHex, 16);
-  const b = Number.parseInt(bHex, 16);
-  if (!Number.isInteger(a) || !Number.isInteger(b) || a > 0xffff || b > 0xffff) {
-    return null;
-  }
-  return `${(a >> 8) & 255}.${a & 255}.${(b >> 8) & 255}.${b & 255}`;
+function hextetsToIpv4(hi: number, lo: number): string {
+  return `${(hi >> 8) & 255}.${hi & 255}.${(lo >> 8) & 255}.${lo & 255}`;
 }
 
-function ipv4FromRest(rest: string): string | null {
-  if (isIP(rest) === 4) return rest;
-  const hx = rest.match(/^([0-9a-f]{1,4}):([0-9a-f]{1,4})$/i);
-  if (!hx) return null;
-  return hexPairToIpv4(hx[1]!, hx[2]!);
+function parseHextetSide(side: string): number[] | null {
+  if (side === '') return [];
+  const out: number[] = [];
+  for (const g of side.split(':')) {
+    if (!/^[0-9a-f]{1,4}$/.test(g)) return null;
+    const n = Number.parseInt(g, 16);
+    if (!Number.isInteger(n) || n < 0 || n > 0xffff) return null;
+    out.push(n);
+  }
+  return out;
+}
+
+/** Expand an IPv6 literal to 8 hextets, or null. */
+function parseIpv6Groups(ip: string): number[] | null {
+  let raw = stripIpBrackets(ip).trim().toLowerCase();
+  const pct = raw.indexOf('%');
+  if (pct !== -1) raw = raw.slice(0, pct);
+  if (!raw.includes(':') || raw.includes(':::')) return null;
+
+  const dotted = raw.match(/^(.*:)(\d{1,3}(?:\.\d{1,3}){3})$/);
+  if (dotted) {
+    const oct = ipv4Octets(dotted[2]!);
+    if (!oct) return null;
+    raw = `${dotted[1]}${((oct[0]! << 8) | oct[1]!).toString(16)}:${(
+      (oct[2]! << 8) | oct[3]!
+    ).toString(16)}`;
+  }
+
+  const sides = raw.split('::');
+  if (sides.length > 2) return null;
+  if (sides.length === 1) {
+    const g = parseHextetSide(sides[0]!);
+    return g && g.length === 8 ? g : null;
+  }
+  const left = parseHextetSide(sides[0]!);
+  const right = parseHextetSide(sides[1]!);
+  if (!left || !right) return null;
+  const miss = 8 - left.length - right.length;
+  if (miss < 1) return null;
+  return [...left, ...Array<number>(miss).fill(0), ...right];
 }
 
 /**
  * IPv4 embedded in IPv4-mapped (::ffff:…), IPv4-translated (::ffff:0:…),
- * or deprecated IPv4-compatible (::a.b.c.d) forms — dotted or hex.
+ * or deprecated IPv4-compatible (::a.b.c.d / ::7f00:1) forms — dotted or hex.
+ * WHATWG/Node canonicalizes [::127.0.0.1] to ::7f00:1, so hex-compatible
+ * must unwrap the same way as mapped ::ffff:7f00:1.
  */
 export function embeddedIpv4(ip: string): string | null {
-  const raw = stripIpBrackets(ip).trim().toLowerCase();
-  let m = raw.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
-  if (m) return ipv4FromRest(m[1]!);
-  m = raw.match(/^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/);
-  if (m) return hexPairToIpv4(m[1]!, m[2]!);
-  m = raw.match(/^(?:0:){5}ffff:(.+)$/);
-  if (m) return ipv4FromRest(m[1]!);
-  m = raw.match(/^::ffff:0:(.+)$/);
-  if (m) return ipv4FromRest(m[1]!);
-  m = raw.match(/^::(\d+\.\d+\.\d+\.\d+)$/);
-  if (m) return ipv4FromRest(m[1]!);
+  const groups = parseIpv6Groups(ip);
+  if (!groups || groups.length !== 8) return null;
+  const [a, b, c, d, e, f, hi, lo] = groups;
+  if (
+    a === undefined ||
+    b === undefined ||
+    c === undefined ||
+    d === undefined ||
+    e === undefined ||
+    f === undefined ||
+    hi === undefined ||
+    lo === undefined
+  ) {
+    return null;
+  }
+  const v4 = hextetsToIpv4(hi, lo);
+  // IPv4-mapped ::ffff:x.x.x.x
+  if (a === 0 && b === 0 && c === 0 && d === 0 && e === 0 && f === 0xffff) {
+    return v4;
+  }
+  // IPv4-translated ::ffff:0:x.x.x.x
+  if (a === 0 && b === 0 && c === 0 && d === 0 && e === 0xffff && f === 0) {
+    return v4;
+  }
+  // Deprecated IPv4-compatible ::x.x.x.x — not :: or ::1 (those stay IPv6).
+  if (a === 0 && b === 0 && c === 0 && d === 0 && e === 0 && f === 0) {
+    if (hi === 0 && lo <= 1) return null;
+    return v4;
+  }
   return null;
 }
 

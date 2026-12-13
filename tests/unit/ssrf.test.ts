@@ -39,6 +39,9 @@ describe('ssrf guards', () => {
       '2606:4700:4700::1111',
     );
     expect(embeddedIpv4('::ffff:7f00:1')).toBe('127.0.0.1');
+    expect(embeddedIpv4('::7f00:1')).toBe('127.0.0.1');
+    expect(embeddedIpv4('0:0:0:0:0:0:7f00:1')).toBe('127.0.0.1');
+    expect(embeddedIpv4('::127.0.0.1')).toBe('127.0.0.1');
     const lookup = vi.fn(async () => {
       throw new Error('lookup should not run for IP literals');
     });
@@ -60,5 +63,23 @@ describe('ssrf guards', () => {
     );
     expect(() => parsePublicHttpUrl('https://[::1]/a.png')).toThrow();
     expect(() => parsePublicHttpUrl('https://[::ffff:7f00:1]/a.png')).toThrow();
+    expect(() => parsePublicHttpUrl('https://[::7f00:1]/a.png')).toThrow();
+    // Node/WHATWG rewrites dotted IPv4-compatible to hex ::7f00:1.
+    expect(() => parsePublicHttpUrl('https://[::127.0.0.1]/a.png')).toThrow();
+  });
+
+  it('blocks hex IPv4-compatible loopback and private space', () => {
+    expect(isBlockedIp('::7f00:1')).toBe(true);
+    expect(isBlockedIp('::7f00:0001')).toBe(true);
+    expect(isBlockedIp('[::7f00:1]')).toBe(true);
+    expect(isBlockedIp('0:0:0:0:0:0:7f00:1')).toBe(true);
+    expect(isBlockedIp('0000:0000:0000:0000:0000:0000:7f00:0001')).toBe(true);
+    expect(isBlockedIp('::127.0.0.1')).toBe(true);
+    expect(isBlockedIp('0:0:0:0:0:0:127.0.0.1')).toBe(true);
+    expect(isBlockedIp('::a9fe:a9fe')).toBe(true);
+    expect(isBlockedIp('::c0a8:1')).toBe(true);
+    expect(isBlockedIp('::a00:1')).toBe(true);
+    expect(isBlockedIp('::808:808')).toBe(false);
+    expect(isBlockedIp('2606:4700:4700::1111')).toBe(false);
   });
 });

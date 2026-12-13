@@ -363,6 +363,18 @@ describe('F-08 SSRF IPv6 / translation prefixes', () => {
     expect(isBlockedIp('::ffff:8.8.8.8')).toBe(false);
   });
 
+  it('blocks hex IPv4-compatible loopback that Node canonicalizes from [::127.0.0.1]', () => {
+    expect(isBlockedIp('::7f00:1')).toBe(true);
+    expect(isBlockedIp('::7f00:0001')).toBe(true);
+    expect(isBlockedIp('[::7f00:1]')).toBe(true);
+    expect(isBlockedIp('0:0:0:0:0:0:7f00:1')).toBe(true);
+    expect(isBlockedIp('::127.0.0.1')).toBe(true);
+    expect(isBlockedIp('0:0:0:0:0:0:127.0.0.1')).toBe(true);
+    expect(isBlockedIp('::a9fe:a9fe')).toBe(true);
+    expect(isBlockedIp('::c0a8:1')).toBe(true);
+    expect(isBlockedIp('::808:808')).toBe(false);
+  });
+
   it('allows public IPv6 literals including Node-bracketed hostnames', () => {
     expect(isBlockedIp('2606:4700:4700::1111')).toBe(false);
     expect(isBlockedIp('[2606:4700:4700::1111]')).toBe(false);
