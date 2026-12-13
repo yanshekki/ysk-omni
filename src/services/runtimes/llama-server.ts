@@ -56,7 +56,8 @@ export function llamaServerArgs(
   }
   const flashEnv = process.env.OMNI_LLAMA_FLASH_ATTN?.trim();
   if (opts?.flashAttn || flashEnv === '1' || flashEnv === 'true') {
-    args.push('--flash-attn');
+    // llama.cpp v1.1.1+ takes on|off|auto. A bare --flash-attn consumes the next argv token.
+    args.push('--flash-attn', 'on');
   }
   if (opts?.embeddings || process.env.OMNI_LLAMA_EMBEDDINGS?.trim() === '1') {
     args.push('--embeddings');

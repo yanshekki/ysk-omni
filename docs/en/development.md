@@ -57,7 +57,7 @@ CI ([`.github/workflows/ci.yml`](../../.github/workflows/ci.yml)) installs Node 
 Changelog rule:
 
 - [`CHANGELOG.md`](../../CHANGELOG.md) and [`CHANGELOG.zh.md`](../../CHANGELOG.zh.md) record every version from 1.0.0, newest first.
-- Group each version by category, and omit empty categories. English: New features, Improvements, Fixes, Security, Dependency upgrades, Internal/CI. Chinese ([`CHANGELOG.zh.md`](../../CHANGELOG.zh.md), Hong Kong written Chinese): 新功能、改進、修正、安全、依賴升級、內部／CI.
+- Group each version by category, and omit empty categories. English: New features, Improvements, Fixes, Security, Dependency upgrades, Internal/CI. Chinese ([`CHANGELOG.zh.md`](../../CHANGELOG.zh.md), Hong Kong written Chinese): 新功能、改進、修正、保安、依賴升級、內部／CI.
 - Build entries from git history, tags, and GitHub Releases. Do not invent changes.
 - Map commit types as follows: `feat` → New features; `fix` → Fixes; `security` / `fix(security)` → Security; `refactor`, `perf`, `style`, `i18n` → Improvements; dependency bumps → Dependency upgrades; `docs`, `test`, `chore`, `build`, `ci` → Internal/CI.
-- [`README.md`](../../README.md) and [`README-ZH.md`](../../README-ZH.md) show only the latest three versions, in those same groups, and end with a link to the full changelog.
+- [`README.md`](../../README.md) and [`README.zh.md`](../../README.zh.md) show only the latest three versions, in those same groups, and end with a link to the full changelog. `README-ZH.md` is a stub that points at `README.zh.md`.

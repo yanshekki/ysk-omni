@@ -10,7 +10,7 @@ Language: [English](README.md) · 中文
 | **網站** | [https://ysk.hk/](https://ysk.hk/) |
 | **產品** | [https://ysk.hk/products/ysk-omni](https://ysk.hk/products/ysk-omni) |
 | **聯絡** | [email@ysk.hk](mailto:email@ysk.hk) |
-| **版本** | 1.1.3 |
+| **版本** | 1.1.4 |
 | **授權** | MIT |
 | **CLI** | `ysk-omni` · 短名 `ysko` |
 | **預設連接埠** | **3850** |
@@ -39,7 +39,11 @@ curl -sS http://127.0.0.1:3850/v1/models \
 
 ## 更新日誌
 
-### 未發布
+### 1.1.4 — 2026-12-13
+
+### 修正
+
+- **llama-server Flash Attention 參數：** `OMNI_LLAMA_FLASH_ATTN=1` 改傳 `--flash-attn on`。llama.cpp v1.1.1（及現行夜間版）需要 `on|off|auto`；光傳 `--flash-attn` 會吃掉下一個參數（例如 `--embeddings`）。
 
 ### 保安
 
@@ -48,6 +52,16 @@ curl -sS http://127.0.0.1:3850/v1/models \
 - **模型拉取（F-03）：** 下載仍遵守閒置逾時，並加上 24 小時總時限（`OMNI_PULL_MAX_DURATION_MS`），避免以極慢流量無限佔用。
 - **媒體落地（F-09）：** 讀取舊明文媒體檔時會改寫為 AES-256-GCM，以臨時檔再 rename 取代（不會先截斷原檔）。回傳給呼叫端的位元組是已讀入的明文。對話 prompt 本來已加密。媒體與 job 的 `prompt` 欄仍為明文，以便 Admin 搜尋（`contains`）繼續可用。
 - **CSP（F-18）：** `style-src-elem` 只准 `'self'`。管理面板關閉頁改由 `/admin/disabled.css` 與 `/admin/disabled.js` 載入（不再用頁內 `<style>`／`<script>`）。Admin 元素 `style=""` 仍需 `style-src-attr 'unsafe-inline'`。
+- 生產主機應使用 Node ≥22.24.0、≥24.24.0 或 ≥26.15.0（2026-12-09 安全版本）。套件 `engines` 維持 `>=20`。CI 仍用 Node 24。
+- 以 `overrides` 釘死傳遞依賴 `effect` **3.21.0 → 3.22.6**（GHSA-7589-6fvf-x4pw）。Prisma 7／8 暫不升級。
+
+### 依賴升級
+
+- `typescript-eslint` 8.74.0 → 8.75.0。`helmet` 8.3.0 → 8.3.1（helmet 9 暫不升級）。`tsx` 4.23.15 → 4.23.16。`@types/node` 22.20.7 → 22.20.8。`qs` override 6.17.1 → 6.17.2。`effect` override 3.21.0 → 3.22.6。
+
+### 內部／CI
+
+- 將套件版本升至 1.1.4、更新 Admin fixtures，並重建 Admin bundle，讓側欄顯示 v1.1.4。
 
 ### 1.1.3 — 2026-12-13
 
@@ -83,19 +97,6 @@ curl -sS http://127.0.0.1:3850/v1/models \
 
 - 將套件版本升至 1.1.2、更新 Admin fixtures，並重建 Admin bundle，讓側欄顯示 v1.1.2。
 - 新增 npm 快取探測、後備路徑、重試與失敗文案的單元測試，以及對不可寫隔離快取執行真實 `npm view ysk-omni` 的檢查。
-
-### 1.1.1 — 2026-12-11
-
-### 修正
-
-- **Admin 深色主題對比與思維鏈捲動：** 頁尾、聚焦輸入框與佇列死信橫幅在 Obsidian 深色下仍可讀（獨立 `--footer-*` 與 `--input-bg-focus` token，不再把 `--text-main` 當背景）。思維鏈面板維持 `overflow-y: auto`／`overscroll-behavior: contain`，串流時黏在最新一行，除非使用者自行往上捲。
-- **發佈套件附帶精選目錄 JSON：** `tsc` 會產出 `dist/catalog/curated.json`（value-import，並在 `npm run build` 與 `prepare.cjs` 的 `tsc` 之後執行 `scripts/copy-catalog-json.cjs`）。npm 安裝只有 `dist/`、沒有 `src/` 時，Admin `GET /admin/api/catalog` 不再因 `ENOENT` 回 500。
-- **Admin 表格過長文字：** 表格與列表列的長值（對話請求 id、模型 id、JSON 預覽、金鑰、目錄、媒體、稽核、用量）維持單行，以 CSS `text-overflow: ellipsis` 截斷。完整字串放在原生 `title` 提示。對話全文、思維鏈面板與詳情 `.pre` 區塊不截斷。
-
-### 內部／CI
-
-- 將套件版本升至 1.1.1、更新 Admin fixtures，並重建 Admin bundle，讓側欄顯示 v1.1.1。
-- 新增打包測試：若建置或 `npm pack` 缺少 `dist/catalog/curated.json` 即失敗；並新增 Admin 表格省略號與 hover 標題測試。
 
 完整更新日誌：[CHANGELOG.zh.md](./CHANGELOG.zh.md)。
 
