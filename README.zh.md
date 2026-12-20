@@ -10,7 +10,7 @@ Language: [English](README.md) · 中文
 | **網站** | [https://ysk.hk/](https://ysk.hk/) |
 | **產品** | [https://ysk.hk/products/ysk-omni](https://ysk.hk/products/ysk-omni) |
 | **聯絡** | [email@ysk.hk](mailto:email@ysk.hk) |
-| **版本** | 1.1.4 |
+| **版本** | 1.1.5 |
 | **授權** | MIT |
 | **CLI** | `ysk-omni` · 短名 `ysko` |
 | **預設連接埠** | **3850** |
@@ -38,6 +38,22 @@ curl -sS http://127.0.0.1:3850/v1/models \
 ```
 
 ## 更新日誌
+
+### 1.1.5 — 2026-12-20
+
+### 保安
+
+- **Vision SSRF（F-08）：** 十六進位 IPv4-compatible 位址（例如 `::7f00:1`，WHATWG／Node 對 `[::127.0.0.1]` 的寫法）會還原成 IPv4，對應 loopback／私網／link-local／metadata 時會擋。展開寫法（`0:0:0:0:0:0:7f00:1`）及其他私網 compatible 編碼也會擋。公網 IPv4-compatible（例如 `::808:808`）仍准。
+- 使用 Node 26 的生產主機應升到 **26.15.1**（2026-12-17：CVE-2026-143945）。22.24.0 與 24.24.0 不變且不受影響。套件 `engines` 維持 `>=20`。CI 仍用 Node 24。
+- 以 `overrides` 釘死傳遞依賴 `semver` **7.8.5 → 7.8.6**（GHSA-rfgr-cjwv-66j6）。Prisma 7／8 暫不升級。
+
+### 依賴升級
+
+- `typescript-eslint` 8.75.0 → 8.76.0。`semver` override 7.8.5 → 7.8.6。helmet 9、Prisma 7／8、vitest 4／5、zod 4 及其他主版本暫不升級。
+
+### 內部／CI
+
+- 將套件版本升至 1.1.5、更新 Admin fixtures，並重建 Admin bundle，讓側欄顯示 v1.1.5。
 
 ### 1.1.4 — 2026-12-13
 
@@ -86,17 +102,6 @@ curl -sS http://127.0.0.1:3850/v1/models \
 ### 內部／CI
 
 - 將套件版本升至 1.1.3、更新 Admin fixtures，並重建 Admin bundle，讓側欄顯示 v1.1.3。
-
-### 1.1.2 — 2026-12-12
-
-### 修正
-
-- **預設 npm 快取不可寫時仍可自我更新：** `ysk-omni update`（CLI 與 Admin 一鍵更新共用 `UpdateService`）不再依賴可寫的預設 npm 快取。若 `~/.npm`（或 `npm_config_cache`）的 `_cacache` 有不可寫路徑（例如 root 擁有的目錄，令 `npm install -g ysk-omni@latest` 以 EEXIST／EACCES 失敗），更新程式會改用資料目錄下的快取（`~/.ysk-omni/npm-cache`，若仍不可寫則用 `os.tmpdir()`）並重試。不會使用 sudo，也不會修理 `~/.npm`。套件安裝失敗時會說明 ysk-omni 沒有更新、略過先前看起來像成功的額外 Prisma migrate，且 Admin 一鍵更新不會重啟閘道。
-
-### 內部／CI
-
-- 將套件版本升至 1.1.2、更新 Admin fixtures，並重建 Admin bundle，讓側欄顯示 v1.1.2。
-- 新增 npm 快取探測、後備路徑、重試與失敗文案的單元測試，以及對不可寫隔離快取執行真實 `npm view ysk-omni` 的檢查。
 
 完整更新日誌：[CHANGELOG.zh.md](./CHANGELOG.zh.md)。
 

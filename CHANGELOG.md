@@ -4,6 +4,29 @@ Newest first. Every version from 1.0.0 is grouped by category. `README.md` shows
 
 Entries come from git history, tags, and GitHub Releases.
 
+## 1.1.5 — 2026-12-20
+
+### Security
+
+- **Vision SSRF (F-08):** Hex IPv4-compatible addresses such as `::7f00:1` (WHATWG/Node canonical form of `[::127.0.0.1]`) unwrap to IPv4 and are blocked when they map to loopback, private, link-local, or metadata space. Expanded forms (`0:0:0:0:0:0:7f00:1`, `0000:0000:0000:0000:0000:0000:7f00:0001`) and other compatible encodings of private/link-local space (`::c0a8:1`, `::a9fe:a9fe`, `::a00:1`) are blocked too. Public IPv4-compatible such as `::808:808` (8.8.8.8) stays allowed. Deprecated IPv4-compatible `::/96` is blocked as a subnet when hex unwrap would otherwise miss. Already on main as `6f04e4b`.
+- Production hosts on Node 26 should run **26.15.1** (2026-12-17: CVE-2026-143945, Critical: `JSON.parse` memory corruption / RCE on the 26.x line only). 22.24.0 and 24.24.0 remain the current 22/24 builds and are not affected. As of 2026-12-20 those are the current builds on those lines. Package `engines` stay `>=20`. CI stays on Node 24.
+- Override transitive `semver` **7.8.5 → 7.8.6** (GHSA-rfgr-cjwv-66j6 / CVE-2026-137201, Moderate: ReDoS in range parsing; patched in 7.8.6). Comes in through the eslint/vitest tree (dev). Prisma 7/8 are held. Transitive `deepmerge-ts` 7.1.5 (GHSA-ggr8-5vv4-36mx, High: stack exhaustion on recursive graphs; patched only in 8.x) is not overridden: the fix is a major, and Prisma still pins 7.1.5 in 6.19.3 and 7.10.0.
+
+### Dependency upgrades
+
+- `typescript-eslint` 8.75.0 → 8.76.0, including the matching `@typescript-eslint/*` (`strict-boolean-expressions` `allowEnum`; automatic type-rule listeners; typescript-estree `tsrs` experimental backend and `runExternalCode` for tsgo — not enabled). This repo uses `tseslint.configs.recommended` (not type-checked). Canary 8.76.1-alpha.* is not taken.
+- Transitive `semver` override **7.8.5 → 7.8.6** (see Security). Other direct dependencies were already at the latest within-major version in the lockfile and were not changed.
+
+### Internal/CI
+
+- Bump the package version to 1.1.5, update Admin fixtures, and rebuild the Admin bundle so the sidebar shows v1.1.5.
+- Operations docs (English and 中文) re-check the Node current builds as of 2026-12-20: 22.24.0, 24.24.0, and 26.15.1. Production floor for 26.x is ≥26.15.1. `engines` and CI Node 24 are unchanged.
+- Runtime docs (English and 中文): llama.cpp latest stable is v1.2.0 (2026-12-16); vLLM 0.35.0 remains the latest stable (0.36.0rc1 not taken); mlx-lm 0.32.2; Ollama v0.40.25. Omni spawn flags, health checks, and the Ollama `/v1/chat/completions` proxy are unchanged.
+- GitHub Actions stay on floating majors `actions/checkout@v7`, `actions/setup-node@v7`, `softprops/action-gh-release@v3` (latest 7.0.1 / 7.2.0 / 3.1.0). SHA pinning is not added. Release still publishes with OIDC only.
+
+GitHub Release: https://github.com/yanshekki/ysk-omni/releases/tag/v1.1.5
+Compare: https://github.com/yanshekki/ysk-omni/compare/v1.1.4...v1.1.5
+
 ## 1.1.4 — 2026-12-13
 
 ### Fixes

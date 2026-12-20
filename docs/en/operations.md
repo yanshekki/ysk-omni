@@ -15,7 +15,7 @@ The default bind is still `HOST=0.0.0.0` so LAN installs keep working. Do not ex
 
 ## Node.js runtime
 
-The package `engines` field is Node.js 20 or later. Node 20 is end of life (final release 20.20.2) and has no fix for the Brotli out-of-bounds write (CVE-2026-111497) or later runtime issues. Production hosts should run at least **22.24.0**, **24.24.0**, or **26.15.0** (2026-12-09 security releases: CVE-2026-143941, CVE-2026-143942, CVE-2026-143943, CVE-2026-143948 and siblings). As of 2026-12-13 those are the current builds on those lines.
+The package `engines` field is Node.js 20 or later. Node 20 is end of life (final release 20.20.2) and has no fix for the Brotli out-of-bounds write (CVE-2026-111497) or later runtime issues. Production hosts should run at least **22.24.0**, **24.24.0**, or **26.15.1**. 22.24.0 and 24.24.0 are the 2026-12-09 security releases (CVE-2026-143941, CVE-2026-143942, CVE-2026-143943, CVE-2026-143948 and siblings). Node **26.15.1** (2026-12-17) is a security update on top of 26.15.0 for CVE-2026-143945 (`JSON.parse` memory corruption / RCE on 26.x only; 22 and 24 are not affected). As of 2026-12-20 those are the current builds on those lines.
 
 GitHub Actions CI (`.github/workflows/ci.yml`) runs the suite on Node 24. The release workflow publishes on Node 24 as well.
 

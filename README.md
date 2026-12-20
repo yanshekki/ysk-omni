@@ -10,7 +10,7 @@ Language: [中文](README.zh.md) · English
 | **Website** | [https://ysk.hk/](https://ysk.hk/) |
 | **Product** | [https://ysk.hk/products/ysk-omni](https://ysk.hk/products/ysk-omni) |
 | **Contact** | [email@ysk.hk](mailto:email@ysk.hk) |
-| **Version** | 1.1.4 |
+| **Version** | 1.1.5 |
 | **License** | MIT |
 | **CLI** | `ysk-omni` · alias `ysko` |
 | **Default port** | **3850** |
@@ -38,6 +38,22 @@ curl -sS http://127.0.0.1:3850/v1/models \
 ```
 
 ## Changelog
+
+### 1.1.5 — 2026-12-20
+
+### Security
+
+- **Vision SSRF (F-08):** Hex IPv4-compatible addresses such as `::7f00:1` (WHATWG/Node form of `[::127.0.0.1]`) unwrap to IPv4 and are blocked when they map to loopback, private, link-local, or metadata space. Expanded forms (`0:0:0:0:0:0:7f00:1`) and other compatible encodings of private space are blocked too. Public IPv4-compatible such as `::808:808` stays allowed.
+- Production hosts on Node 26 should run **26.15.1** (2026-12-17: CVE-2026-143945). 22.24.0 and 24.24.0 are unchanged and not affected. Package `engines` stay `>=20`. CI stays on Node 24.
+- Override transitive `semver` **7.8.5 → 7.8.6** (GHSA-rfgr-cjwv-66j6). Prisma 7/8 are held.
+
+### Dependency upgrades
+
+- `typescript-eslint` 8.75.0 → 8.76.0. `semver` override 7.8.5 → 7.8.6. helmet 9, Prisma 7/8, vitest 4/5, zod 4, and other majors are held.
+
+### Internal/CI
+
+- Bump the package version to 1.1.5, update Admin fixtures, and rebuild the Admin bundle so the sidebar shows v1.1.5.
 
 ### 1.1.4 — 2026-12-13
 
@@ -86,17 +102,6 @@ curl -sS http://127.0.0.1:3850/v1/models \
 ### Internal/CI
 
 - Bump the package version to 1.1.3, update Admin fixtures, and rebuild the Admin bundle so the sidebar shows v1.1.3.
-
-### 1.1.2 — 2026-12-12
-
-### Fixes
-
-- **Self-update when the user npm cache is not writable:** `ysk-omni update` (CLI and Admin one-click, which share `UpdateService`) no longer requires a writable default npm cache. If `~/.npm` (or `npm_config_cache`) has non-writable `_cacache` paths — for example root-owned directories that make `npm install -g ysk-omni@latest` fail with EEXIST/EACCES — the updater switches to a cache under the data home (`~/.ysk-omni/npm-cache`, or `os.tmpdir()` if that is not writable) and retries. It does not use sudo and does not repair `~/.npm`. A failed package install prints that ysk-omni was not updated, skips the extra Prisma migrate that previously looked like success, and Admin one-click does not restart the gateway.
-
-### Internal/CI
-
-- Bump the package version to 1.1.2, update Admin fixtures, and rebuild the Admin bundle so the sidebar shows v1.1.2.
-- Unit tests for the npm-cache probe, fallback, retry, and failure copy, plus a real `npm view ysk-omni` check against an unwritable isolated cache.
 
 Full changelog: [CHANGELOG.md](./CHANGELOG.md).
 
