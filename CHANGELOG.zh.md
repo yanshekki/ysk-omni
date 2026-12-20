@@ -4,6 +4,29 @@
 
 條目來自 git 歷史、標籤與 GitHub Release。
 
+## 1.1.5 — 2026-12-20
+
+### 保安
+
+- **Vision SSRF（F-08）：** 十六進位 IPv4-compatible 位址（例如 `::7f00:1`，WHATWG／Node 對 `[::127.0.0.1]` 的正規寫法）會還原成 IPv4，對應 loopback／私網／link-local／metadata 時會擋。展開寫法（`0:0:0:0:0:0:7f00:1`、`0000:0000:0000:0000:0000:0000:7f00:0001`）及其他私網／link-local compatible 編碼（`::c0a8:1`、`::a9fe:a9fe`、`::a00:1`）也會擋。公網 IPv4-compatible（例如 `::808:808`，即 8.8.8.8）仍准。舊式 IPv4-compatible `::/96` 子網會擋，以免 hex 還原漏掉。已在 main 的 `6f04e4b`。
+- 使用 Node 26 的生產主機應升到 **26.15.1**（2026-12-17：CVE-2026-143945，危急：僅 26.x 的 `JSON.parse` 記憶體損毀／遠端執行）。22.24.0 與 24.24.0 仍是 22／24 現行版本，不受影響。截至 2026-12-20，這些是各線上的現行版本。套件 `engines` 維持 `>=20`。CI 仍用 Node 24。
+- 以 `overrides` 釘死傳遞依賴 `semver` **7.8.5 → 7.8.6**（GHSA-rfgr-cjwv-66j6／CVE-2026-137201，中：range 解析正則 DoS；7.8.6 已修）。來自 eslint／vitest 樹（開發依賴）。Prisma 7／8 暫不升級。傳遞依賴 `deepmerge-ts` 7.1.5（GHSA-ggr8-5vv4-36mx，高：遞迴物件合併堆疊耗盡；只在 8.x 修）不覆寫：修補是主版本，且 Prisma 6.19.3 與 7.10.0 仍釘 7.1.5。
+
+### 依賴升級
+
+- `typescript-eslint` 8.75.0 → 8.76.0，連同對應的 `@typescript-eslint/*`（`strict-boolean-expressions` 的 `allowEnum`；自動註冊 type-rule listener；typescript-estree 實驗性 `tsrs` 後端與 tsgo 的 `runExternalCode` — 未啟用）。本倉庫使用 `tseslint.configs.recommended`（非 type-checked）。不採用 canary 8.76.1-alpha.*。
+- 傳遞依賴 `semver` override **7.8.5 → 7.8.6**（見保安）。其餘直接依賴在 lockfile 已是主版本內的最新版，沒有改動。
+
+### 內部／CI
+
+- 將套件版本升至 1.1.5、更新 Admin fixtures，並重建 Admin bundle，讓側欄顯示 v1.1.5。
+- 維運文件（英文與中文）於 2026-12-20 再核對 Node 現行版本：22.24.0、24.24.0 與 26.15.1。26.x 生產下限改為 ≥26.15.1。`engines` 與 CI 的 Node 24 不變。
+- 執行環境文件（英文與中文）：llama.cpp 最新穩定版是 v1.2.0（2026-12-16）；vLLM 最新穩定版仍是 0.35.0（不採用 0.36.0rc1）；mlx-lm 0.32.2；Ollama v0.40.25。Omni 啟動旗標、探活與 Ollama `/v1/chat/completions` 轉發不變。
+- GitHub Actions 仍用浮動主版本 `actions/checkout@v7`、`actions/setup-node@v7`、`softprops/action-gh-release@v3`（最新 7.0.1／7.2.0／3.1.0）。不改成 SHA pin。發佈仍只用 OIDC。
+
+GitHub Release：https://github.com/yanshekki/ysk-omni/releases/tag/v1.1.5
+比較：https://github.com/yanshekki/ysk-omni/compare/v1.1.4...v1.1.5
+
 ## 1.1.4 — 2026-12-13
 
 ### 修正
