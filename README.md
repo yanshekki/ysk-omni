@@ -10,7 +10,7 @@ Language: [中文](README.zh.md) · English
 | **Website** | [https://ysk.hk/](https://ysk.hk/) |
 | **Product** | [https://ysk.hk/products/ysk-omni](https://ysk.hk/products/ysk-omni) |
 | **Contact** | [email@ysk.hk](mailto:email@ysk.hk) |
-| **Version** | 1.2.0 |
+| **Version** | 1.2.1 |
 | **License** | MIT |
 | **CLI** | `ysk-omni` · alias `ysko` |
 | **Default port** | **3850** |
@@ -39,6 +39,16 @@ curl -sS http://127.0.0.1:3850/v1/models \
 
 ## Changelog
 
+### 1.2.1 — 2026-12-21
+
+### Fixes
+
+- **Admin visual audit (P1 + P2):** Fixed mobile `.dash-hero` alignment and mobile drawer Quick Jump label + language switcher, side-by-side Dashboard ring KPIs, dark DDoS preset badge contrast, WCAG AA light-mode `.badge` colors, API Keys 10-column widths at `1440px`, Support wallet table borders, Chats timestamp width, symmetric 3-column Settings safe fields, light-mode `logo.svg` backing, Chat toolbar spacing, and global `Escape` closing for Command Palette.
+
+### Internal/CI
+
+- Bump the package version to 1.2.1, update Admin fixtures, and rebuild the Admin bundle so the footer and menu show v1.2.1.
+
 ### 1.2.0 — 2026-12-21
 
 ### Features
@@ -65,30 +75,6 @@ curl -sS http://127.0.0.1:3850/v1/models \
 ### Internal/CI
 
 - Bump the package version to 1.1.5, update Admin fixtures, and rebuild the Admin bundle so the sidebar shows v1.1.5.
-
-### 1.1.4 — 2026-12-13
-
-### Fixes
-
-- **llama-server Flash Attention argv:** `OMNI_LLAMA_FLASH_ATTN=1` now passes `--flash-attn on`. llama.cpp v1.1.1 (and current nightlies) take `on|off|auto`; a bare `--flash-attn` consumed the next argument (for example `--embeddings`).
-
-### Security
-
-- **PM2 config (F-07):** Admin form save keeps already-saved `NODE_OPTIONS` and other process-injection env keys (HTTP still cannot set or clear them). Already-saved absolute log paths are kept; HTTP cannot set a new absolute path. App name, script, cwd, and watch stay locked on HTTP PUT and are read-only in Admin.
-- **Vision SSRF (F-08):** Public IPv6 literal image URLs (including Node 26 hostnames with brackets) fetch without DNS. Hex IPv4-mapped addresses such as `::ffff:7f00:1` are treated as IPv4 and blocked when they map to loopback, private, link-local, or metadata space.
-- **Model pull (F-03):** Downloads still honour the idle socket timeout and now also abort after a 24h wall-clock cap (`OMNI_PULL_MAX_DURATION_MS`) so a trickle of bytes cannot run forever.
-- **Media at rest (F-09):** Reading a legacy plaintext media file rewrites it as AES-256-GCM via a temp file + rename (the original is not truncated in place). The bytes returned to the caller are the plaintext already read. Chat prompts were already encrypted. Media and job `prompt` columns stay plaintext so Admin search (`contains`) keeps working.
-- **CSP (F-18):** `style-src-elem` is `'self'` only. The disabled-admin page loads `/admin/disabled.css` and `/admin/disabled.js` (no inline `<style>` / `<script>`). Admin element `style=""` attributes still need `style-src-attr 'unsafe-inline'`.
-- Production hosts should run Node ≥22.24.0, ≥24.24.0, or ≥26.15.0 (2026-12-09 security releases). Package `engines` stay `>=20`. CI stays on Node 24.
-- Override transitive `effect` **3.21.0 → 3.22.6** (GHSA-7589-6fvf-x4pw). Prisma 7/8 are held.
-
-### Dependency upgrades
-
-- `typescript-eslint` 8.74.0 → 8.75.0. `helmet` 8.3.0 → 8.3.1 (helmet 9 held). `tsx` 4.23.15 → 4.23.16. `@types/node` 22.20.7 → 22.20.8. `qs` override 6.17.1 → 6.17.2. `effect` override 3.21.0 → 3.22.6.
-
-### Internal/CI
-
-- Bump the package version to 1.1.4, update Admin fixtures, and rebuild the Admin bundle so the sidebar shows v1.1.4.
 
 Full changelog: [CHANGELOG.md](./CHANGELOG.md).
 

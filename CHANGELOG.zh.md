@@ -4,6 +4,19 @@
 
 條目來自 git 歷史、標籤與 GitHub Release。
 
+## 1.2.1 — 2026-12-21
+
+### 修正
+
+- **Admin 視覺稽核修正（P1＋P2）：** 修正手機版 `.dash-hero` 靠右偏移，並補回手機抽屜的「快速跳轉」文字與語言切換器。修正儀表板環形 KPI 卡改為左右並排並調整次要統計條分格間距。修正 DDoS 深色模式 `.ddos-preset-badge` 對比度，並將淺色 `.badge` 文字色提升至 WCAG AA ≥4.5:1。收斂 API 金鑰 10 欄寬度使 3 顆操作鈕於 `1440px` 完整顯示；修正支援頁 Web3 地址表邊線對齊（`display: table-cell`）；放寬對話紀錄時間欄寬以顯示完整時間；將安全設定改為對稱 3 欄＋滿寬預設模型；淺色模式 `logo.svg` 加上 `#131314` 方底襯托；微調對話工具列第 2 列間距；將 `⌘K` 指令面板的 `Escape` 關閉改掛全域 `window` 監聽。
+
+### 內部／CI
+
+- 將套件版本升至 1.2.1、更新 Admin fixtures，並重建 Admin bundle，讓頁尾與選單顯示 v1.2.1。
+
+GitHub Release：https://github.com/yanshekki/ysk-omni/releases/tag/v1.2.1
+比較：https://github.com/yanshekki/ysk-omni/compare/v1.2.0...v1.2.1
+
 ## 1.2.0 — 2026-12-21
 
 ### 新功能

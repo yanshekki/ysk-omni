@@ -4,6 +4,19 @@ Newest first. Every version from 1.0.0 is grouped by category. `README.md` shows
 
 Entries come from git history, tags, and GitHub Releases.
 
+## 1.2.1 — 2026-12-21
+
+### Fixes
+
+- **Admin visual audit (P1 + P2):** Fixed mobile `.dash-hero` alignment and restored the mobile drawer Quick Jump label and language switcher. Fixed Dashboard ring KPI cards to render side-by-side and tightened `.dash-secondary-strip` spacing. Fixed dark-mode `.ddos-preset-badge` contrast (`is-custom`, `is-relaxed`, `is-balanced`, `is-strict`) and raised light-mode `.badge` text colors to WCAG AA ≥4.5:1 (`#047857`, `#b45309`, `#b91c1c`, `#1d4ed8`, `#6d28d9`). Fixed API Keys 10-column widths so all three action buttons fit at `1440px`, fixed Support Web3 wallet table cell borders (`display: table-cell`), widened Chats timestamps so full dates show, made Settings safe fields a symmetric 3-column row, added a dark backing behind `logo.svg` in light mode, tuned Chat toolbar row-2 spacing, and moved Command Palette `Escape` handling to the global `window` listener.
+
+### Internal/CI
+
+- Bump the package version to 1.2.1, update Admin fixtures, and rebuild the Admin bundle so the footer and menu show v1.2.1.
+
+GitHub Release: https://github.com/yanshekki/ysk-omni/releases/tag/v1.2.1
+Compare: https://github.com/yanshekki/ysk-omni/compare/v1.2.0...v1.2.1
+
 ## 1.2.0 — 2026-12-21
 
 ### Features
