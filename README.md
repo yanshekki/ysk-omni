@@ -37,6 +37,19 @@ curl -sS http://127.0.0.1:3850/v1/models \
   -H "Authorization: Bearer omni_live_…"
 ```
 
+## Screenshots
+
+Admin panel, v1.2.1 — English and 繁體中文 interfaces.
+
+| Screen | English | 繁體中文 |
+|---|---|---|
+| Login | ![Admin login — English](screenshots/ysk-omni-v1.2.1-admin-login-en.png) | ![Admin login — 繁體中文](screenshots/ysk-omni-v1.2.1-admin-login-zh-Hant.png) |
+| Dashboard | ![Dashboard — English](screenshots/ysk-omni-v1.2.1-admin-dashboard-en.png) | ![Dashboard — 繁體中文](screenshots/ysk-omni-v1.2.1-admin-dashboard-zh-Hant.png) |
+| Catalog | ![Catalog — English](screenshots/ysk-omni-v1.2.1-admin-catalog-en.png) | ![Catalog — 繁體中文](screenshots/ysk-omni-v1.2.1-admin-catalog-zh-Hant.png) |
+| Chat | ![Chat — English](screenshots/ysk-omni-v1.2.1-admin-chat-en.png) | ![Chat — 繁體中文](screenshots/ysk-omni-v1.2.1-admin-chat-zh-Hant.png) |
+| Runtimes | ![Runtimes — English](screenshots/ysk-omni-v1.2.1-admin-runtimes-en.png) | ![Runtimes — 繁體中文](screenshots/ysk-omni-v1.2.1-admin-runtimes-zh-Hant.png) |
+| API Keys | ![API Keys — English](screenshots/ysk-omni-v1.2.1-admin-keys-en.png) | ![API Keys — 繁體中文](screenshots/ysk-omni-v1.2.1-admin-keys-zh-Hant.png) |
+
 ## Changelog
 
 ### 1.2.1 — 2026-12-21
