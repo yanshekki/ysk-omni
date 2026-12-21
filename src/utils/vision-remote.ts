@@ -1,5 +1,6 @@
 import type { CreateChatCompletionDto } from '../dto/chat.dto';
 import { logger } from './logger';
+import { pinnedHttpFetch } from './pinned-http';
 import {
   assertResolvedPublicHost,
   parsePublicHttpUrl,
@@ -206,7 +207,8 @@ export async function inlineRemoteImageUrls(
   const timeoutMs = opts?.timeoutMs ?? VISION_FETCH_TIMEOUT_MS;
   const maxBytes = opts?.maxBytes ?? VISION_FETCH_MAX_BYTES;
   const usingDefaultFetch = !opts?.fetchImpl;
-  const fetchImpl = opts?.fetchImpl ?? (globalThis.fetch as VisionFetchImpl);
+  const fetchImpl =
+    opts?.fetchImpl ?? (pinnedHttpFetch as unknown as VisionFetchImpl);
   if (typeof fetchImpl !== 'function') return messages;
 
   const out: ChatMessage[] = [];

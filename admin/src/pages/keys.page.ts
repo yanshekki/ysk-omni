@@ -1,4 +1,5 @@
 import { appRoot, escapeHtml, qs } from '../lib/dom';
+import { titleAttr } from '../lib/table-text';
 import { fmtPerMin, fmtTime } from '../lib/format';
 import { badgeMode, badgeRole } from '../lib/badges';
 import { t, tf, tx } from '../i18n';
@@ -68,7 +69,7 @@ export async function renderKeysPage(ctx: RenderCtx): Promise<void> {
           : tf('keys.modelsCount', { n: models.length });
       return `
     <tr>
-      <td><div class="cell-primary">${escapeHtml(k.name)}</div><div class="cell-sub">${escapeHtml(k.keyPrefix)}…</div></td>
+      <td><div class="cell-primary"${titleAttr(k.name)}>${escapeHtml(k.name)}</div><div class="cell-sub"${titleAttr(k.keyPrefix)}>${escapeHtml(k.keyPrefix)}…</div></td>
       <td>${badgeRole(k.role)}</td>
       <td>${badgeMode(k.mode)}</td>
       <td>${fmtPerMin(k.rateLimit)}</td>

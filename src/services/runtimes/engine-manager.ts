@@ -1,9 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { omniHome } from '../../config/omni-home';
+import { env } from '../../config/env';
 import type { ChildProcess } from 'node:child_process';
 import { findEntry, type RegistryEntry } from '../hf/registry';
 import { ExceptionFactory } from '../../exceptions/exception.factory';
+import { logger } from '../../utils/logger';
 import { vramScheduler } from '../vram-scheduler';
 import {
   llamaServerBin,
@@ -305,6 +307,12 @@ export class EngineManager {
       vramScheduler.touch(loaded.id);
       return loaded;
     }
+    if (!env.OMNI_AUTO_LOAD_ENGINE) {
+      throw ExceptionFactory.engineUnconfigured(
+        `model ${model} is not loaded; load it from Admin or set OMNI_AUTO_LOAD_ENGINE=true`,
+      );
+    }
+    logger.info({ model }, 'Auto-loading registered engine for /v1 request');
     if (/^ollama\//i.test(model)) {
       return this.loadOllama(model);
     }
@@ -384,6 +392,11 @@ export class EngineManager {
     }
     const entry = findEntry(model);
     if (entry) {
+      if (!env.OMNI_AUTO_LOAD_ENGINE) {
+        throw ExceptionFactory.engineUnconfigured(
+          `model ${model} is not loaded; load it from Admin or set OMNI_AUTO_LOAD_ENGINE=true`,
+        );
+      }
       const eng =
         entry.runtime === 'mlx'
           ? await this.loadMlx(entry)

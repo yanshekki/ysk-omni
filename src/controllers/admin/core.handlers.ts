@@ -8,7 +8,10 @@ import { asyncHandler } from '../../utils/async-handler';
 import { auditService } from '../../services/audit.service';
 import { settingsService } from '../../services/settings.service';
 import { statsService } from '../../services/stats.service';
-import { updateService } from '../../services/update.service';
+import {
+  publicUpdateResult,
+  updateService,
+} from '../../services/update.service';
 import { usageService } from '../../services/usage.service';
 import { modelsService } from '../../services/models.service';
 import { systemHealthService } from '../../services/system-health.service';
@@ -157,7 +160,7 @@ export const adminCoreHandlers = {
           nodeEnv: env.NODE_ENV,
           safeModeEnv: env.OMNI_SAFE_MODE,
           defaultModel: env.OMNI_DEFAULT_MODEL,
-          storageDir: env.storageDir,
+          storageConfigured: Boolean(env.storageDir),
           adminPanelEnabled: env.ADMIN_PANEL_ENABLED,
           port: env.PORT,
         },
@@ -187,6 +190,11 @@ export const adminCoreHandlers = {
 
   runUpdate: asyncHandler(async (req: Request, res: Response) => {
     if (!req.apiKey) throw ExceptionFactory.unauthorized();
+    if (!env.OMNI_HTTP_UPDATE) {
+      throw ExceptionFactory.forbidden(
+        'HTTP update is disabled (OMNI_HTTP_UPDATE=false). Use the CLI: ysk-omni update',
+      );
+    }
     const body = (req.body || {}) as {
       restart?: boolean;
       channel?: 'auto' | 'git' | 'npm-global' | 'npm-local';
@@ -219,7 +227,10 @@ export const adminCoreHandlers = {
     const result = await updateService.performUpdate({
       channel: body.channel || 'auto',
     });
-    res.json({ object: 'admin.update', data: result });
+    res.json({
+      object: 'admin.update',
+      data: publicUpdateResult(result),
+    });
   }),
 
 };

@@ -184,6 +184,9 @@ export const AUDIT_ACTIONS = {
   MEDIA_WORKER_START: 'media.worker_start',
   MEDIA_WORKER_STOP: 'media.worker_stop',
   ENGINE_SESSION_DELETE: 'engine.session_delete',
+  MODEL_PULL: 'model.pull',
+  DOCUMENT_ADMIN_READ: 'document.admin_read',
+  ADMIN_SESSION_IP_MISMATCH: 'admin.session_ip_mismatch',
 } as const;
 
 export const ROLES = {

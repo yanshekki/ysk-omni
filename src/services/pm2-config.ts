@@ -64,6 +64,59 @@ function asExecMode(v: unknown): 'fork' | 'cluster' {
   return v === 'cluster' ? 'cluster' : 'fork';
 }
 
+/** Env keys that must never be injected via PM2 HTTP/config (RCE / secret swap). */
+export const FORBIDDEN_PM2_ENV_KEYS = new Set(
+  [
+    'NODE_OPTIONS',
+    'NODE_OPTION',
+    'NODE_DEBUG',
+    'LD_PRELOAD',
+    'LD_LIBRARY_PATH',
+    'DYLD_INSERT_LIBRARIES',
+    'DYLD_LIBRARY_PATH',
+    'DYLD_FORCE_FLAT_NAMESPACE',
+    'OPENSSL_CONF',
+    'OPENSSL_ENGINES',
+    'BASH_ENV',
+    'ENV',
+    'SHELLOPTS',
+    'GCONV_PATH',
+    'GETCONF_DIR',
+    'IFS',
+    'HOSTALIASES',
+    'PERL5OPT',
+    'PERL5LIB',
+    'RUBYOPT',
+    'RUBYLIB',
+    'PYTHONPATH',
+    'PYTHONHOME',
+    'PYTHONSTARTUP',
+    'PHP_INI_SCAN_DIR',
+    'JAVA_TOOL_OPTIONS',
+    '_JAVA_OPTIONS',
+    'JDK_JAVA_OPTIONS',
+    'DOTNET_STARTUP_HOOKS',
+    'ENCRYPTION_KEY',
+    'ADMIN_BOOTSTRAP_KEY',
+    'DATABASE_URL',
+    'HF_TOKEN',
+    'PATH',
+    'PATHEXT',
+    'COMSPEC',
+    'PSMODULEPATH',
+  ].map((k) => k.toUpperCase()),
+);
+
+export function isForbiddenPm2EnvKey(key: string): boolean {
+  const k = key.trim().toUpperCase();
+  if (!k || FORBIDDEN_PM2_ENV_KEYS.has(k)) return true;
+  if (k.startsWith('LD_') || k.startsWith('DYLD_') || k.startsWith('NODE_OPTION')) {
+    return true;
+  }
+  return false;
+}
+
+/** Keep already-saved keys (including NODE_OPTIONS) when reading pm2.runtime.json. */
 function asEnvExtra(v: unknown): Record<string, string> {
   if (!v || typeof v !== 'object' || Array.isArray(v)) return {};
   const out: Record<string, string> = {};
@@ -72,6 +125,99 @@ function asEnvExtra(v: unknown): Record<string, string> {
     out[k] = String(val);
   }
   return out;
+}
+
+function asHttpEnvExtra(v: unknown): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [k, val] of Object.entries(asEnvExtra(v))) {
+    if (isForbiddenPm2EnvKey(k)) continue;
+    out[k] = val;
+  }
+  return out;
+}
+
+/**
+ * HTTP may keep an already-saved absolute log path (round-trip from Admin).
+ * It may not set a *new* absolute path or `..`.
+ */
+function asHttpLogPath(v: unknown, current: string, fallback: string): string {
+  const keep = current || fallback;
+  if (v == null || v === '') return keep;
+  const s = String(v).replace(/\\/g, '/').trim() || keep;
+  if (s === current) return current;
+  if (s.includes('..') || s.includes('\0') || path.isAbsolute(s)) return keep;
+  return s;
+}
+
+/**
+ * HTTP cannot add, change, or delete process-injection / secret env keys.
+ * Allowed keys from the Admin form replace the previous allowed set.
+ */
+export function mergeHttpEnvExtra(
+  incoming: unknown,
+  current: Record<string, string>,
+): Record<string, string> {
+  const next: Record<string, string> = {};
+  for (const [k, v] of Object.entries(current)) {
+    if (isForbiddenPm2EnvKey(k)) next[k] = v;
+  }
+  if (incoming === undefined) {
+    for (const [k, v] of Object.entries(current)) {
+      if (!isForbiddenPm2EnvKey(k)) next[k] = v;
+    }
+    return next;
+  }
+  for (const [k, v] of Object.entries(asHttpEnvExtra(incoming))) {
+    next[k] = v;
+  }
+  return next;
+}
+
+/**
+ * HTTP Admin PM2 PUT: drop identity fields so they cannot be attacker-set.
+ * Do not replace them with defaults here — merge with the saved config so an
+ * operator save of instances/memory does not rewrite script/cwd/name/watch.
+ */
+export function sanitizeHttpPm2Input(
+  input: Partial<Pm2RuntimeConfig> | Record<string, unknown> | null | undefined,
+  current?: Pm2RuntimeConfig,
+): Record<string, unknown> {
+  const raw = { ...(input || {}) } as Record<string, unknown>;
+  const defaults = defaultPm2Config();
+  delete raw.script;
+  delete raw.cwd;
+  delete raw.name;
+  delete raw.watch;
+  if (raw.env_extra != null) raw.env_extra = asHttpEnvExtra(raw.env_extra);
+  if (raw.error_file != null) {
+    raw.error_file = asHttpLogPath(
+      raw.error_file,
+      current?.error_file || defaults.error_file,
+      defaults.error_file,
+    );
+  }
+  if (raw.out_file != null) {
+    raw.out_file = asHttpLogPath(
+      raw.out_file,
+      current?.out_file || defaults.out_file,
+      defaults.out_file,
+    );
+  }
+  return raw;
+}
+
+/** Apply an HTTP PUT onto already-saved config (Pm2Service.saveConfig). */
+export function mergeHttpPm2Config(
+  input: Partial<Pm2RuntimeConfig> | Record<string, unknown> | null | undefined,
+  current: Pm2RuntimeConfig,
+): Pm2RuntimeConfig {
+  const merged = normalizePm2Config(sanitizeHttpPm2Input(input, current), current);
+  const incomingExtra =
+    input && typeof input === 'object' && input !== null && 'env_extra' in input
+      ? (input as { env_extra?: unknown }).env_extra
+      : undefined;
+  merged.env_extra = mergeHttpEnvExtra(incomingExtra, current.env_extra);
+  return merged;
 }
 
 /** Normalize partial user input into a full config */

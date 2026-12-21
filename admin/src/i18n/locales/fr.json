@@ -1250,7 +1250,9 @@
     "msgBothRunners": "Les deux exécuteurs sont détectés ; le pid {pid} de ysk-omni détient aussi des ressources. Préférez-en un via Basculer.",
     "msgError": "Erreur PM2 : {error}",
     "msgSwitchPm2": "Basculement vers PM2… La passerelle redémarrera sous PM2 en quelques secondes.",
-    "msgSwitchGctoac": "Basculement vers ysk-omni… La passerelle redémarrera en processus détaché en quelques secondes."
+    "msgSwitchGctoac": "Basculement vers ysk-omni… La passerelle redémarrera en processus détaché en quelques secondes.",
+    "identityLockedHint": "Le nom, le script, le répertoire de travail et watch ne peuvent pas être modifiés via HTTP. Modifiez pm2.runtime.json sur l’hôte.",
+    "reservedEnvHint": "NODE_OPTIONS et les autres clés d’injection de processus ne peuvent pas être définies ni effacées via HTTP. Les valeurs déjà enregistrées sont conservées."
   },
   "system": {
     "title": "Système",

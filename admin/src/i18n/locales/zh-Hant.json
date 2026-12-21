@@ -1250,7 +1250,9 @@
     "msgBothRunners": "偵測到兩個 runner；ysk-omni pid {pid} 仍佔用資源。請用「切換」只保留一個。",
     "msgError": "PM2 錯誤：{error}",
     "msgSwitchPm2": "正在切換至 PM2… Gateway 將於數秒內以 PM2 重新啟動。",
-    "msgSwitchGctoac": "正在切換至 ysk-omni… Gateway 將於數秒內以獨立進程重新啟動。"
+    "msgSwitchGctoac": "正在切換至 ysk-omni… Gateway 將於數秒內以獨立進程重新啟動。",
+    "identityLockedHint": "應用名稱、啟動腳本、工作目錄及 Watch 無法經 HTTP 變更。請於主機編輯 pm2.runtime.json。",
+    "reservedEnvHint": "NODE_OPTIONS 及其他行程注入用環境變數無法經 HTTP 設定或清除。已儲存的值會保留。"
   },
   "system": {
     "title": "系統狀態",

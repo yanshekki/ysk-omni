@@ -55,6 +55,11 @@ if (fs.existsSync(cliJs)) {
     try {
       run(process.execPath, [tsc, '-p', 'tsconfig.json']);
       try {
+        run(process.execPath, [path.join(root, 'scripts', 'copy-catalog-json.cjs')]);
+      } catch (e) {
+        warn(`copy catalog json failed: ${e instanceof Error ? e.message : e}`);
+      }
+      try {
         fs.chmodSync(cliJs, 0o755);
       } catch {
         /* ignore */

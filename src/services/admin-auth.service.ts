@@ -1,6 +1,8 @@
-import { createHash, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, scryptSync } from 'node:crypto';
 import { prisma } from '../config/database';
+import { env } from '../config/env';
 import { AUDIT_ACTIONS, KEY_MODES, ROLES } from '../config/constants';
+import { scryptVerifyAsync } from '../utils/api-key-crypto';
 import type { AuthenticatedApiKey } from '../interfaces';
 import { ExceptionFactory } from '../exceptions/exception.factory';
 import { createId } from '../utils/id';
@@ -15,19 +17,6 @@ function scryptHash(plaintext: string, salt?: Buffer): string {
   const s = salt ?? randomBytes(16);
   const hash = scryptSync(plaintext, s, SCRYPT_KEYLEN);
   return `scrypt$${s.toString('hex')}$${hash.toString('hex')}`;
-}
-
-function scryptVerify(plaintext: string, stored: string): boolean {
-  try {
-    const parts = stored.split('$');
-    if (parts[0] !== 'scrypt' || parts.length !== 3) return false;
-    const salt = Buffer.from(parts[1]!, 'hex');
-    const expected = Buffer.from(parts[2]!, 'hex');
-    const actual = scryptSync(plaintext, salt, expected.length);
-    return timingSafeEqual(actual, expected);
-  } catch {
-    return false;
-  }
 }
 
 function sha256Hex(s: string): string {
@@ -124,7 +113,7 @@ export class AdminAuthService {
 
     let matched: (typeof candidates)[0] | null = null;
     for (const row of candidates) {
-      if (scryptVerify(normalized, row.codeHash)) {
+      if (await scryptVerifyAsync(normalized, row.codeHash)) {
         matched = row;
         break;
       }
@@ -169,7 +158,10 @@ export class AdminAuthService {
     return { token: tokenRaw, expiresAt };
   }
 
-  async resolveSessionToken(token: string): Promise<AuthenticatedApiKey | null> {
+  async resolveSessionToken(
+    token: string,
+    meta?: { ip?: string },
+  ): Promise<AuthenticatedApiKey | null> {
     if (!isSessionToken(token)) return null;
     const tokenHash = sha256Hex(token);
     const row = await prisma.adminSession.findUnique({ where: { tokenHash } });
@@ -177,6 +169,20 @@ export class AdminAuthService {
     if (row.expiresAt.getTime() <= Date.now()) {
       await prisma.adminSession.delete({ where: { id: row.id } }).catch(() => undefined);
       return null;
+    }
+
+    if (row.ip && meta?.ip && row.ip !== meta.ip) {
+      await auditService.log({
+        apiKeyId: null,
+        action: AUDIT_ACTIONS.ADMIN_SESSION_IP_MISMATCH,
+        resource: 'admin_session',
+        resourceId: row.id,
+        meta: { issuedIp: row.ip, requestIp: meta.ip },
+        ip: meta.ip,
+      });
+      if (env.OMNI_ADMIN_SESSION_BIND_IP) {
+        return null;
+      }
     }
 
     // Touch lastUsed (best-effort)

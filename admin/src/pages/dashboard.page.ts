@@ -1,4 +1,5 @@
 import { appRoot, escapeHtml } from '../lib/dom';
+import { titleAttr } from '../lib/table-text';
 import { fmtMs, fmtTime } from '../lib/format';
 import { badgeMode, badgeStatus } from '../lib/badges';
 import { t, tf, tx } from '../i18n';
@@ -75,9 +76,9 @@ export async function renderDashboardPage(ctx: RenderCtx): Promise<void> {
     .map(
       (c) => `
     <tr>
-      <td><span class="cell-primary">${escapeHtml(c.requestId)}</span>
-        <div class="cell-sub">${escapeHtml(c.apiKey?.name || '')}</div></td>
-      <td>${escapeHtml(c.model)}</td>
+      <td><span class="cell-primary"${titleAttr(c.requestId)}>${escapeHtml(c.requestId)}</span>
+        <div class="cell-sub"${titleAttr(c.apiKey?.name || '')}>${escapeHtml(c.apiKey?.name || '')}</div></td>
+      <td${titleAttr(c.model)}>${escapeHtml(c.model)}</td>
       <td>${badgeStatus(c.status)}</td>
       <td>${badgeMode(c.policyMode || '-')}</td>
       <td>${fmtMs(c.durationMs)}</td>

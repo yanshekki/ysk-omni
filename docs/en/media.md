@@ -38,6 +38,10 @@ Video is a real T2V pipeline (for example Zeroscope UNet3D), not a slideshow of 
 
 Admin → Media: modes image, video, speech, transcribe, plus worker status with **Start worker** / **Stop worker**. Speech needs a prompt; transcribe needs an audio attach. If generation fails because nothing is listening, the page says the worker is not running and focuses Start. Chat playground routes the same way when a media model is selected.
 
+## Storage
+
+New generated assets are AES-256-GCM on disk (`0600`). Existing plaintext files in `STORAGE_DIR/media` still read.
+
 ## Auth
 
-Public `/v1` media needs an **agent** or **admin** key. Safe client keys get `media_forbidden`.
+Public `/v1` media needs an **agent** or **admin** key. Safe client keys get `media_forbidden`. Client keys only see their own assets.

@@ -99,7 +99,9 @@ export const requireAdminAuth = asyncHandler(async (req, _res, next) => {
 
   if (isSessionToken(token)) {
     try {
-      const actor = await adminAuthService.resolveSessionToken(token);
+      const actor = await adminAuthService.resolveSessionToken(token, {
+        ip: clientIp(req),
+      });
       if (!actor) {
         recordFailedAuth(req);
         throw ExceptionFactory.unauthorized('Session expired or invalid. Run: ysk-omni admin otp');
@@ -149,7 +151,9 @@ export const optionalApiKey = asyncHandler(async (req, _res, next) => {
     return;
   }
   if (isSessionToken(token)) {
-    const actor = await adminAuthService.resolveSessionToken(token);
+    const actor = await adminAuthService.resolveSessionToken(token, {
+      ip: clientIp(req),
+    });
     if (actor) req.apiKey = actor;
     next();
     return;

@@ -10,6 +10,10 @@
 
 `GET /v1/models/:id` 回傳單一 id，否則 404 或 403 `model_not_allowed`。
 
+`POST /v1/models/pull` 以 NDJSON 串流，預設 **client** 金鑰仍可用（有大小／時間上限、審計、非空 `allowedModels`）。Admin catalog 拉取不變。設 `OMNI_CLIENT_MODEL_PULL=false` 則需 admin 金鑰。
+
+對話與向量嵌入仍會為**已登錄**本機引擎自動載入，除非設 `OMNI_AUTO_LOAD_ENGINE=false`。
+
 ## 對話
 
 | 方法 | 路徑 | 說明 |
@@ -76,7 +80,7 @@
 | 方法 | 路徑 |
 |------|------|
 | GET | `/health` |
-| GET | `/ready` | 資料庫 + 文字引擎（PATH 上的 `llama-server` 或 `mlx_lm.server`） |
+| GET | `/ready` | 只回 200／503 與 `{ status, timestamp }` |
 
 ## 錯誤
 

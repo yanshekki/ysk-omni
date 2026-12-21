@@ -57,7 +57,7 @@ CI（[`.github/workflows/ci.yml`](../../.github/workflows/ci.yml)）安裝 Node 
 更新日誌規則：
 
 - [`CHANGELOG.md`](../../CHANGELOG.md) 與 [`CHANGELOG.zh.md`](../../CHANGELOG.zh.md) 記錄由 1.0.0 起的每個版本，最新的在最前。
-- 每個版本按類別分組，沒有內容的類別不寫。英文：New features、Improvements、Fixes、Security、Dependency upgrades、Internal/CI。中文（[`CHANGELOG.zh.md`](../../CHANGELOG.zh.md)，香港書面語）：新功能、改進、修正、安全、依賴升級、內部／CI。
+- 每個版本按類別分組，沒有內容的類別不寫。英文：New features、Improvements、Fixes、Security、Dependency upgrades、Internal/CI。中文（[`CHANGELOG.zh.md`](../../CHANGELOG.zh.md)，香港書面語）：新功能、改進、修正、保安、依賴升級、內部／CI。
 - 條目來自 git 歷史、標籤與 GitHub Release。不要編造變更。
 - 提交類型對應：`feat` → 新功能；`fix` → 修正；`security`／`fix(security)` → 安全；`refactor`、`perf`、`style`、`i18n` → 改進；依賴升級 → 依賴升級；`docs`、`test`、`chore`、`build`、`ci` → 內部／CI。
-- [`README.md`](../../README.md) 與 [`README-ZH.md`](../../README-ZH.md) 只顯示最近三個版本，使用相同分組，並以完整更新日誌的連結作結。
+- [`README.md`](../../README.md) 與 [`README.zh.md`](../../README.zh.md) 只顯示最近三個版本，使用相同分組，並以完整更新日誌的連結作結。`README-ZH.md` 是指向 `README.zh.md` 的短檔。

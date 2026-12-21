@@ -49,3 +49,5 @@ ysk-omni admin on
 | Footer | Support / Business | Author, sponsorship, enterprise deploy, OEM, integration |
 
 After deploying a new `boot.js`, hard-refresh the browser.
+
+Admin OTP sessions last **12 hours** and stay in `sessionStorage` (the Admin UI is unchanged). IP changes are audited; `OMNI_ADMIN_SESSION_BIND_IP=true` rejects them. Do not paste admin API keys into untrusted clients.

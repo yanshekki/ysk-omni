@@ -5,6 +5,7 @@ import {
   type PageId,
 } from '../config/constants';
 import { escapeHtml } from '../lib/dom';
+import { applyOverflowTitles } from '../lib/table-text';
 import { t, tf, langSwitchHtml, bindLangSwitch } from '../i18n';
 import { APP_VERSION } from '../lib/app-version';
 import { ICONS, navIcon } from '../ui/icons';
@@ -326,6 +327,7 @@ export function bindShell(rerender: () => void): void {
       }),
   });
 
+  applyOverflowTitles(document.getElementById('page-slot') || document);
   bindThemeSwitch(document);
   if (!shellEscBound) {
     shellEscBound = true;

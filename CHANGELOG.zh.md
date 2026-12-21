@@ -1,6 +1,6 @@
 # 更新日誌
 
-最新的在最前。由 1.0.0 起的每個版本按類別分組。`README-ZH.md` 只顯示最近三個版本。English: [CHANGELOG.md](./CHANGELOG.md)。
+最新的在最前。由 1.0.0 起的每個版本按類別分組。`README.zh.md` 只顯示最近三個版本。English: [CHANGELOG.md](./CHANGELOG.md)。
 
 條目來自 git 歷史、標籤與 GitHub Release。
 
@@ -8,7 +8,122 @@
 
 ### 新功能
 
+- **ysk.hk 建築風 Obsidian 版面改版：** 將 Admin 管理面板與關閉頁全面改版為與 `ysk.hk` 一致的風格 — 固定頂部 `66px` Mega-Navbar 與 5 欄下拉面板、5 欄 hairline 建築導線、預設 Obsidian 深色（`#131314`／`#1d1d1d`／`#212020`／`#000000`）與 `#e1dfe9` 石灰淺色雙主題、純色 Cobalt `#2563eb` 強調色、`0px` 直角幾何與 `.btn-wipe` 掃色按鈕。
 - **小型媒體 worker 的 CLI 與 Admin 控制：** `ysk-omni media status|start|stop` 啟動 `scripts/start-tiny-media-worker.sh`（閘道若由 PM2 管理則登記 `ysk-omni-media`）。`ysk-omni start` 仍只開閘道。Admin → 媒體庫顯示是否在聽／是否為我們的 worker／權重，以及啟動／停止。連線被拒回 **503** `worker_not_running`，不是泛用 500。缺少 venv 時印出建立指令（不會自動裝 torch）。其他行程佔用媒體埠只會報衝突，不會被殺掉。永不設定 `TINY_MEDIA_FAKE`。啟動時不下載權重。
+
+## 1.1.5 — 2026-12-20
+
+### 保安
+
+- **Vision SSRF（F-08）：** 十六進位 IPv4-compatible 位址（例如 `::7f00:1`，WHATWG／Node 對 `[::127.0.0.1]` 的正規寫法）會還原成 IPv4，對應 loopback／私網／link-local／metadata 時會擋。展開寫法（`0:0:0:0:0:0:7f00:1`、`0000:0000:0000:0000:0000:0000:7f00:0001`）及其他私網／link-local compatible 編碼（`::c0a8:1`、`::a9fe:a9fe`、`::a00:1`）也會擋。公網 IPv4-compatible（例如 `::808:808`，即 8.8.8.8）仍准。舊式 IPv4-compatible `::/96` 子網會擋，以免 hex 還原漏掉。已在 main 的 `6f04e4b`。
+- 使用 Node 26 的生產主機應升到 **26.15.1**（2026-12-17：CVE-2026-143945，危急：僅 26.x 的 `JSON.parse` 記憶體損毀／遠端執行）。22.24.0 與 24.24.0 仍是 22／24 現行版本，不受影響。截至 2026-12-20，這些是各線上的現行版本。套件 `engines` 維持 `>=20`。CI 仍用 Node 24。
+- 以 `overrides` 釘死傳遞依賴 `semver` **7.8.5 → 7.8.6**（GHSA-rfgr-cjwv-66j6／CVE-2026-137201，中：range 解析正則 DoS；7.8.6 已修）。來自 eslint／vitest 樹（開發依賴）。Prisma 7／8 暫不升級。傳遞依賴 `deepmerge-ts` 7.1.5（GHSA-ggr8-5vv4-36mx，高：遞迴物件合併堆疊耗盡；只在 8.x 修）不覆寫：修補是主版本，且 Prisma 6.19.3 與 7.10.0 仍釘 7.1.5。
+
+### 依賴升級
+
+- `typescript-eslint` 8.75.0 → 8.76.0，連同對應的 `@typescript-eslint/*`（`strict-boolean-expressions` 的 `allowEnum`；自動註冊 type-rule listener；typescript-estree 實驗性 `tsrs` 後端與 tsgo 的 `runExternalCode` — 未啟用）。本倉庫使用 `tseslint.configs.recommended`（非 type-checked）。不採用 canary 8.76.1-alpha.*。
+- 傳遞依賴 `semver` override **7.8.5 → 7.8.6**（見保安）。其餘直接依賴在 lockfile 已是主版本內的最新版，沒有改動。
+
+### 內部／CI
+
+- 將套件版本升至 1.1.5、更新 Admin fixtures，並重建 Admin bundle，讓側欄顯示 v1.1.5。
+- 維運文件（英文與中文）於 2026-12-20 再核對 Node 現行版本：22.24.0、24.24.0 與 26.15.1。26.x 生產下限改為 ≥26.15.1。`engines` 與 CI 的 Node 24 不變。
+- 執行環境文件（英文與中文）：llama.cpp 最新穩定版是 v1.2.0（2026-12-16）；vLLM 最新穩定版仍是 0.35.0（不採用 0.36.0rc1）；mlx-lm 0.32.2；Ollama v0.40.25。Omni 啟動旗標、探活與 Ollama `/v1/chat/completions` 轉發不變。
+- GitHub Actions 仍用浮動主版本 `actions/checkout@v7`、`actions/setup-node@v7`、`softprops/action-gh-release@v3`（最新 7.0.1／7.2.0／3.1.0）。不改成 SHA pin。發佈仍只用 OIDC。
+
+GitHub Release：https://github.com/yanshekki/ysk-omni/releases/tag/v1.1.5
+比較：https://github.com/yanshekki/ysk-omni/compare/v1.1.4...v1.1.5
+
+## 1.1.4 — 2026-12-13
+
+### 修正
+
+- **llama-server Flash Attention 參數：** `OMNI_LLAMA_FLASH_ATTN=1` 改傳 `--flash-attn on`。llama.cpp v1.1.1（及現行夜間版）需要 `on|off|auto`；光傳 `--flash-attn` 會吃掉下一個參數（例如 `--embeddings`）。
+
+### 保安
+
+- **PM2 設定（F-07）：** Admin 表單儲存會保留已存的 `NODE_OPTIONS` 及其他行程注入用環境變數（HTTP 仍然不能設定或清除它們）。已存的絕對日誌路徑會保留；HTTP 不能改設新的絕對路徑。應用名稱、啟動腳本、工作目錄及 Watch 在 HTTP PUT 仍然鎖定，Admin 介面改為唯讀。
+- **Vision SSRF（F-08）：** 公網 IPv6 字面量圖片 URL（包括 Node 26 帶方括號的 hostname）不再走 DNS。十六進位 IPv4-mapped 位址（例如 `::ffff:7f00:1`）會當 IPv4 處理，對應 loopback／私網／link-local／metadata 時會擋。
+- **模型拉取（F-03）：** 下載仍遵守閒置逾時，並加上 24 小時總時限（`OMNI_PULL_MAX_DURATION_MS`），避免以極慢流量無限佔用。
+- **媒體落地（F-09）：** 讀取舊明文媒體檔時會改寫為 AES-256-GCM，以臨時檔再 rename 取代（不會先截斷原檔）。回傳給呼叫端的位元組是已讀入的明文。對話 prompt 本來已加密。媒體與 job 的 `prompt` 欄仍為明文，以便 Admin 搜尋（`contains`）繼續可用。
+- **CSP（F-18）：** `style-src-elem` 只准 `'self'`。管理面板關閉頁改由 `/admin/disabled.css` 與 `/admin/disabled.js` 載入（不再用頁內 `<style>`／`<script>`）。Admin 元素 `style=""` 仍需 `style-src-attr 'unsafe-inline'`。
+- 生產主機應使用 Node ≥22.24.0、≥24.24.0 或 ≥26.15.0（2026-12-09 安全版本：CVE-2026-143941 HTTP/2 釋放後使用、CVE-2026-143942 TLS 重新協商後仍 `authorized`、CVE-2026-143943 方括號 IPv6 SAN、CVE-2026-143948 PEM 密碼提示，及同批）。截至 2026-12-13，這些仍是各線上的現行版本。套件 `engines` 維持 `>=20`。CI 仍用 Node 24。
+- 以 `overrides` 釘死傳遞依賴 `effect` **3.21.0 → 3.22.6**（GHSA-7589-6fvf-x4pw／CVE-2026-121707，高：`Schema.TemplateLiteral` 正則 DoS；3.22.1 已修）。來自 `prisma@6.19.3` → `@prisma/config`。Prisma 7／8 暫不升級。
+
+### 依賴升級
+
+- `typescript-eslint` 8.74.0 → 8.75.0，連同對應的 `@typescript-eslint/*`（`no-unused-vars` 對未用 type alias／interface 的建議；rule-tester 保留 skip；typescript-estree 檔名小寫）。本倉庫使用 `tseslint.configs.recommended`（非 type-checked）。不採用 canary 8.75.1-alpha.*。
+- `helmet` 8.3.0 → 8.3.1（8.x 最新）。helmet 9（2026-12-09）暫不升級。
+- `tsx` 4.23.15 → 4.23.16。
+- lockfile 的 `@types/node` 由 22.20.7 升到 22.20.8（22.x 最新；不跳到 24／26）。
+- 傳遞依賴 `qs` override **6.17.1 → 6.17.2**（parse／stringify 修正，包括循環物件合併不再無限遞迴）。
+- 傳遞依賴 `effect` override **3.21.0 → 3.22.6**（見保安）。其餘直接依賴在 lockfile 已是主版本內的最新版，沒有改動。
+
+### 內部／CI
+
+- 將套件版本升至 1.1.4、更新 Admin fixtures，並重建 Admin bundle，讓側欄顯示 v1.1.4。
+- 維運文件（英文與中文）於 2026-12-13 再核對 Node 現行版本：22.24.0、24.24.0 與 26.15.0。生產下限改為 ≥22.24.0、≥24.24.0 或 ≥26.15.0。`engines` 與 CI 的 Node 24 不變。
+- 執行環境文件（英文與中文）：llama.cpp 最新穩定版仍是 v1.1.1（2026-12-04）；vLLM 0.35.0（2026-12-08）棄用 `python -m vllm.entrypoints.openai.api_server`，預定 v0.37.0 移除。Omni 預設仍用 `vllm serve`。新增單元測試確認傳 `--flash-attn on`，不會吃掉 `--embeddings`。
+
+GitHub Release：https://github.com/yanshekki/ysk-omni/releases/tag/v1.1.4
+比較：https://github.com/yanshekki/ysk-omni/compare/v1.1.3...v1.1.4
+
+## 1.1.3 — 2026-12-13
+
+### 保安
+
+- **模型拉取（F-01／F-03／F-04／F-17）：** 預設仍准 client 金鑰使用 `POST /v1/models/pull`。拉取會寫審計、遵守非空 `allowedModels`、非 GGUF 單檔 8 GiB（`OMNI_PULL_MAX_BYTES`）、GGUF 128 GiB（`OMNI_PULL_MAX_GGUF_BYTES`，32B／70B 單檔仍可拉）、逾時中止、跨站 redirect 剝走 `HF_TOKEN`、拒絕 `..` 路徑。設 `OMNI_CLIENT_MODEL_PULL=false` 則需 admin 金鑰。
+- **引擎自動載入（F-02）：** 對話／向量嵌入仍會為已登錄模型自動載入（`OMNI_AUTO_LOAD_ENGINE=true`）。設 `false` 則需先由 Admin 載入；已載入引擎照常服務。
+- **監聽／Admin 面板（F-05）：** 預設 `HOST=0.0.0.0` 與 `ADMIN_PANEL_ENABLED=true` 不變。綁定全部介面時會警告：前面加 TLS 反向代理，唔好把 TCP 3850 直接公開。
+- **HTTP 更新（F-06）：** Admin 一鍵更新預設仍然可用。失敗時不再把命令 log 回 JSON。`OMNI_HTTP_UPDATE=false` 則只准 CLI。
+- **PM2 設定（F-07）：** HTTP PUT 仍可管理 `ysk-omni`（實例、記憶體、重啟、安全 `env_extra`）。HTTP 唔能把 `script`／`cwd`／`name`／`watch` 改成新值；已存檔的身份欄位喺讀取同儲存都會保留。HTTP 輸入會剔除 `NODE_OPTIONS`／`LD_PRELOAD`／密鑰類環境變數。
+- **Vision SSRF（F-08）：** 遠端圖片改為釘死已解析的公網 IP，並擋 NAT64、6to4、ULA 等 IPv6 前綴。
+- **媒體落地（F-09）：** 新媒體以 AES-256-GCM 與 `0600` 寫入；既有明文檔仍可讀。
+- **Admin session（F-10）：** TTL 維持 12 小時，token 仍在 `sessionStorage`。IP 不一致會審計；可選 `OMNI_ADMIN_SESSION_BIND_IP=true` 拒絕。
+- **認證 CPU（F-11）：** API 金鑰與 OTP 的 scrypt 改非阻塞並限制並行。OTP 登入另有專用限流。
+- **Kokoro 安裝（F-12）：** Docker 只綁 `127.0.0.1:8880:8880`。
+- **文件（F-13）：** Client 金鑰維持擁有者隔離。Admin 金鑰在 `/v1` 仍可讀任何文件（會審計）。`OMNI_V1_ADMIN_OWNER_SCOPE=true` 則連 admin 金鑰都只准自己的文件。唔好把 admin 金鑰發給應用。
+- **共用目錄（F-14）：** 空 `allowedModels` 仍等於全部模型。`OMNI_REQUIRE_CLIENT_ALLOWLIST=true` 要求新建 client 金鑰必須填清單。
+- **Admin system（F-15）：** `GET /admin/api/system` 不再回絕對 `storageDir`。
+- **`/ready`（F-16）：** 未認證探活只回 `status` 與 `timestamp`（200／503）。
+- **CSP（F-18）：** 移除 Google Fonts。Admin 元素樣式仍需要 `'unsafe-inline'`。
+
+### 內部／CI
+
+- 將套件版本升至 1.1.3、更新 Admin fixtures，並重建 Admin bundle，讓側欄顯示 v1.1.3。
+
+GitHub Release：https://github.com/yanshekki/ysk-omni/releases/tag/v1.1.3
+比較：https://github.com/yanshekki/ysk-omni/compare/v1.1.2...v1.1.3
+
+## 1.1.2 — 2026-12-12
+
+### 修正
+
+- **預設 npm 快取不可寫時仍可自我更新：** `ysk-omni update`（CLI 與 Admin 一鍵更新共用 `UpdateService`）不再依賴可寫的預設 npm 快取。若 `~/.npm`（或 `npm_config_cache`）的 `_cacache` 有不可寫路徑（例如 root 擁有的目錄，令 `npm install -g ysk-omni@latest` 以 EEXIST／EACCES 失敗），更新程式會改用資料目錄下的快取（`~/.ysk-omni/npm-cache`，若仍不可寫則用 `os.tmpdir()`）並重試。不會使用 sudo，也不會修理 `~/.npm`。套件安裝失敗時會說明 ysk-omni 沒有更新、略過先前看起來像成功的額外 Prisma migrate，且 Admin 一鍵更新不會重啟閘道。
+
+### 內部／CI
+
+- 將套件版本升至 1.1.2、更新 Admin fixtures，並重建 Admin bundle，讓側欄顯示 v1.1.2。
+- 新增 npm 快取探測、後備路徑、重試與失敗文案的單元測試，以及對不可寫隔離快取執行真實 `npm view ysk-omni` 的檢查。
+
+GitHub Release：https://github.com/yanshekki/ysk-omni/releases/tag/v1.1.2
+比較：https://github.com/yanshekki/ysk-omni/compare/v1.1.1...v1.1.2
+
+## 1.1.1 — 2026-12-11
+
+### 修正
+
+- **Admin 深色主題對比與思維鏈捲動：** 頁尾、聚焦輸入框與佇列死信橫幅在 Obsidian 深色下仍可讀（獨立 `--footer-*` 與 `--input-bg-focus` token，不再把 `--text-main` 當背景）。思維鏈面板維持 `overflow-y: auto`／`overscroll-behavior: contain`，串流時黏在最新一行，除非使用者自行往上捲。
+- **發佈套件附帶精選目錄 JSON：** `tsc` 會產出 `dist/catalog/curated.json`（value-import，並在 `npm run build` 與 `prepare.cjs` 的 `tsc` 之後執行 `scripts/copy-catalog-json.cjs`）。npm 安裝只有 `dist/`、沒有 `src/` 時，Admin `GET /admin/api/catalog` 不再因 `ENOENT` 回 500。
+- **Admin 表格過長文字：** 表格與列表列的長值（對話請求 id、模型 id、JSON 預覽、金鑰、目錄、媒體、稽核、用量）維持單行，以 CSS `text-overflow: ellipsis` 截斷。完整字串放在原生 `title` 提示。對話全文、思維鏈面板與詳情 `.pre` 區塊不截斷。
+
+### 內部／CI
+
+- 將套件版本升至 1.1.1、更新 Admin fixtures，並重建 Admin bundle，讓側欄顯示 v1.1.1。
+- 新增打包測試：若建置或 `npm pack` 缺少 `dist/catalog/curated.json` 即失敗；並新增 Admin 表格省略號與 hover 標題測試。
+
+GitHub Release：https://github.com/yanshekki/ysk-omni/releases/tag/v1.1.1
+比較：https://github.com/yanshekki/ysk-omni/compare/v1.1.0...v1.1.1
 
 ## 1.1.0 — 2026-12-06
 

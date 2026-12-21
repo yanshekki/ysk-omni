@@ -28,6 +28,12 @@ describe('runtime catalog', () => {
     expect(comfy?.uninstallable).toBe(false);
   });
 
+  it('binds Kokoro docker to loopback', () => {
+    const kokoro = RUNTIME_SPECS.find((s) => s.id === 'kokoro');
+    expect(kokoro?.install.linux).toContain('127.0.0.1:8880:8880');
+    expect(kokoro?.install.linux).not.toMatch(/(^|\s)-p 8880:8880(\s|$)/);
+  });
+
   it('marks MLX unsupported off Apple Silicon', () => {
     const mlx = RUNTIME_SPECS.find((s) => s.id === 'mlx');
     expect(mlx?.support.linux).toBe('none');

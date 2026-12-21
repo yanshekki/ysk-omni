@@ -1,4 +1,5 @@
 import { prisma } from '../config/database';
+import { env } from '../config/env';
 import { AUDIT_ACTIONS, ROLES } from '../config/constants';
 import type { ApiKeyCreatedEntity, ApiKeyPublicEntity } from '../entities';
 import type {
@@ -15,7 +16,7 @@ import {
 import {
   hashApiKeySha256,
   scryptHash,
-  verifyApiKey,
+  verifyApiKeyAsync,
 } from '../utils/api-key-crypto';
 import {
   normalizeApiKeyMode,
@@ -96,7 +97,7 @@ export class ApiKeyService {
         take: 20,
       });
       for (const row of candidates) {
-        if (verifyApiKey(rawKey, row.keyHash)) {
+        if (await verifyApiKeyAsync(rawKey, row.keyHash)) {
           record = row;
           break;
         }
@@ -170,6 +171,15 @@ export class ApiKeyService {
     const models = input.allowedModels
       ? parseModelList(input.allowedModels)
       : [];
+    if (
+      env.OMNI_REQUIRE_CLIENT_ALLOWLIST &&
+      role === ROLES.CLIENT &&
+      models.length === 0
+    ) {
+      throw ExceptionFactory.validation(
+        'Client API keys must set allowedModels (OMNI_REQUIRE_CLIENT_ALLOWLIST=true)',
+      );
+    }
 
     const created = await prisma.apiKey.create({
       data: {

@@ -15,7 +15,7 @@ export function dataTablePanelHtml(opts: {
   return `
   <div class="panel data-table-panel">
     <div class="table-wrap">
-      <table class="data">
+        <table class="data-table">
         <thead><tr>${opts.headHtml}</tr></thead>
         <tbody>${body}</tbody>
       </table>

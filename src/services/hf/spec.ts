@@ -89,23 +89,49 @@ const SKIP_PULL_NAME =
   /(^|\/)(README(\.[a-z]+)?|LICENSE.*|\.gitattributes)$/i;
 const SKIP_PULL_EXT =
   /\.(h5|msgpack|ot|pkl|png|jpg|jpeg|gif|webp|md|onnx|onnx_data|pth)$/i;
-const MAX_PULL_FILE_BYTES = 8 * 1024 * 1024 * 1024;
+/** Non-GGUF snapshot weights (whisper / diffusion). v1.1.2 used this cap. */
+export const DEFAULT_MAX_PULL_FILE_BYTES = 8 * 1024 * 1024 * 1024;
+/**
+ * Single GGUF files were uncapped in v1.1.2. 32B Q4_K_M is ~18 GiB;
+ * 70B Q4 is ~40 GiB. Keep a high bound so a malicious stream cannot fill the disk.
+ */
+export const DEFAULT_MAX_GGUF_FILE_BYTES = 128 * 1024 * 1024 * 1024;
+
+function envByteCap(name: string, fallback: number): number {
+  const n = Number(process.env[name]);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : fallback;
+}
+
+export function maxOtherPullFileBytes(): number {
+  return envByteCap('OMNI_PULL_MAX_BYTES', DEFAULT_MAX_PULL_FILE_BYTES);
+}
+
+export function maxGgufFileBytes(): number {
+  return envByteCap('OMNI_PULL_MAX_GGUF_BYTES', DEFAULT_MAX_GGUF_FILE_BYTES);
+}
+
+/** Per-file download / pick cap. GGUF uses the higher default. */
+export function maxBytesForPullFile(filePath: string): number {
+  return isGgufName(filePath) ? maxGgufFileBytes() : maxOtherPullFileBytes();
+}
 
 /** GGUF first; else snapshot weights for whisper / diffusion repos. */
 export function pickPullFiles(
   files: Array<{ path: string; size?: number }>,
   requestedQuant?: string,
 ): Array<{ path: string; size?: number }> {
+  const maxOther = maxOtherPullFileBytes();
   const gguf = pickGgufFile(files, requestedQuant);
   if (gguf) {
     const meta = files.find((f) => f.path === gguf.path);
+    if ((meta?.size || 0) > maxBytesForPullFile(gguf.path)) return [];
     return [{ path: gguf.path, size: meta?.size }];
   }
   const raw = files.filter((f) => {
     if (!f.path || f.path.endsWith('/')) return false;
     if (SKIP_PULL_NAME.test(f.path) || SKIP_PULL_EXT.test(f.path)) return false;
     if (/(^|\/)zs2_576w\//i.test(f.path)) return false;
-    if ((f.size || 0) > MAX_PULL_FILE_BYTES) return false;
+    if ((f.size || 0) > maxOther) return false;
     return (
       /\.(bin|safetensors|json|txt|model)$/i.test(f.path) ||
       /model_index\.json$/i.test(f.path)

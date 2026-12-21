@@ -49,3 +49,5 @@ ysk-omni admin on
 | 側欄底部 | 支援／商務合作 | 作者與贊助、企業部署、OEM／白牌、系統整合、合作夥伴 |
 
 部署新的 `boot.js` 後請硬重新整理瀏覽器。
+
+Admin OTP 工作階段仍為 **12 小時**，token 仍在 `sessionStorage`（現有 Admin UI 不變）。IP 變更會寫審計；`OMNI_ADMIN_SESSION_BIND_IP=true` 則拒絕。唔好把 admin API 金鑰貼到不可信客戶端。

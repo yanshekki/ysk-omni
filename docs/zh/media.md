@@ -38,6 +38,10 @@ ysk-omni media stop
 
 Admin → 媒體庫：圖像、影片、語音、轉錄，以及 worker 狀態與 **啟動 worker**／**停止 worker**。語音需要提示；轉錄需要附加音訊。若出圖因連線被拒而失敗，頁面會說明 worker 未啟動並聚焦啟動按鈕。對話操場在選擇媒體模型時以同一方式轉送。
 
+## 儲存
+
+新產生的媒體以 AES-256-GCM 落地（權限 `0600`）。`STORAGE_DIR/media` 裏既有的明文檔仍可讀。
+
 ## 權限
 
-公開 `/v1` 媒體需要 **agent** 或 **admin** 金鑰。safe 用戶金鑰會收到 `media_forbidden`。
+公開 `/v1` 媒體需要 **agent** 或 **admin** 金鑰。safe 用戶金鑰會收到 `media_forbidden`。Client 金鑰只見自己的資產。

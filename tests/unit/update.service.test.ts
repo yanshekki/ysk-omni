@@ -19,21 +19,48 @@ describe('UpdateService', () => {
 });
 
 describe('update migrate-on-error wiring', () => {
-  it('Admin one-click script always runs migrate after update', async () => {
+  it('Admin one-click script stops if update fails, then migrate then restart', async () => {
     const { readFileSync } = await import('node:fs');
     const { join } = await import('node:path');
     const src = readFileSync(
       join(process.cwd(), 'src/services/update.service.ts'),
       'utf8',
     );
-    expect(src).toMatch(/update\$\{homeFlag\} \|\| true/);
+    expect(src).toMatch(/update\$\{homeFlag\} \|\| exit 1/);
     expect(src).toMatch(/migrate\$\{homeFlag\} \|\| true/);
-    expect(src.indexOf('update${homeFlag} || true')).toBeLessThan(
+    expect(src.indexOf('update${homeFlag} || exit 1')).toBeLessThan(
       src.indexOf('migrate${homeFlag} || true'),
     );
     expect(src.indexOf('migrate${homeFlag} || true')).toBeLessThan(
       src.indexOf('restart${homeFlag}'),
     );
+    expect(src).toMatch(/\]\.join\('\\n'\)/);
+  });
+
+  it('npm/npx update commands use a writable npm cache helper', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const src = readFileSync(
+      join(process.cwd(), 'src/services/update.service.ts'),
+      'utf8',
+    );
+    expect(src).toContain('runNpmCliCommand');
+    expect(src).toContain('isNpmCliCommand');
+    expect(src).toContain('isNpmPackageInstallFailure');
+    expect(src).toContain(
+      'Skipping prisma migrate because the npm package install did not complete.',
+    );
+  });
+
+  it('CLI skips extra migrate when the npm package install failed', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const src = readFileSync(
+      join(process.cwd(), 'src/cli/commands/update.ts'),
+      'utf8',
+    );
+    expect(src).toContain('isNpmPackageInstallFailure');
+    expect(src).toContain('Package install did not complete; skipping extra migrate');
   });
 
   it('git-channel update installs devDependencies so tsc can compile', async () => {

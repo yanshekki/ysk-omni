@@ -1250,7 +1250,9 @@
     "msgBothRunners": "Both runners detected; ysk-omni pid {pid} also holds resources. Prefer one via Switch.",
     "msgError": "PM2 error: {error}",
     "msgSwitchPm2": "Switching to PM2… The gateway will restart under PM2 in a few seconds.",
-    "msgSwitchGctoac": "Switching to ysk-omni… The gateway will restart as a detached process in a few seconds."
+    "msgSwitchGctoac": "Switching to ysk-omni… The gateway will restart as a detached process in a few seconds.",
+    "identityLockedHint": "App name, script, working directory, and watch cannot be changed over HTTP. Edit pm2.runtime.json on the host.",
+    "reservedEnvHint": "NODE_OPTIONS and other process-injection keys cannot be set or cleared over HTTP. Existing saved values are kept."
   },
   "system": {
     "title": "System",

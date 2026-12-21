@@ -1,10 +1,8 @@
 import type { Request, Response } from 'express';
 import { promises as fs } from 'node:fs';
-import path from 'node:path';
 import type { Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { prisma } from '../../config/database';
-import { env } from '../../config/env';
 import { AUDIT_ACTIONS } from '../../config/constants';
 import type { CreateImageEditDto, CreateImageGenerationDto } from '../../dto/images.dto';
 import { createImageEditSchema } from '../../dto/images.dto';
@@ -15,7 +13,11 @@ import { auditService } from '../../services/audit.service';
 import { documentService } from '../../services/document.service';
 import { mediaJobsService } from '../../services/media/media-jobs.service';
 import { mediaOrchestratorService } from '../../services/media/media-orchestrator.service';
-import { mediaStoreService } from '../../services/media/media-store.service';
+import {
+  mediaStoreService,
+  resolveMediaFilePath,
+} from '../../services/media/media-store.service';
+import { encryptionService } from '../../services/encryption.service';
 import {
   inspectTinyMediaWorker,
   mediaRuntimeFromProcess,
@@ -46,10 +48,6 @@ const MEDIA_JOB_SORT_FIELDS = [
   'kind',
   'completedAt',
 ] as const;
-
-function mediaRoot(): string {
-  return path.join(env.storageDir, 'media');
-}
 
 /** Admin: browse / download / delete generated media + video jobs */
 export const adminMediaHandlers = {
@@ -189,8 +187,9 @@ export const adminMediaHandlers = {
       where: { id, deletedAt: null },
     });
     if (!row) throw ExceptionFactory.notFound('Media asset');
-    const full = path.join(mediaRoot(), row.storagePath);
-    const bytes = await fs.readFile(full);
+    const full = resolveMediaFilePath(row.storagePath);
+    const raw = await fs.readFile(full);
+    const bytes = encryptionService.decryptPackedOrPlain(raw);
     res.setHeader('Content-Type', row.mime);
     if (row.originalName) {
       res.setHeader(
@@ -741,8 +740,9 @@ async function resolveMediaSourceBytes(input: {
         { reason: 'source_must_be_audio' },
       );
     }
-    const full = path.join(mediaRoot(), row.storagePath);
-    const bytes = await fs.readFile(full);
+    const full = resolveMediaFilePath(row.storagePath);
+    const raw = await fs.readFile(full);
+    const bytes = encryptionService.decryptPackedOrPlain(raw);
     return {
       bytes,
       mime: row.mime,

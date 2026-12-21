@@ -23,6 +23,7 @@ import {
   restoreThoughtScroll,
   bindThoughtFollow,
 } from '../lib/chat-reasoning-scroll.ts';
+import { applyOverflowTitles, titleAttr } from '../lib/table-text.ts';
 
 function tr(key, fallback) {
   const v = t(key);
@@ -1542,6 +1543,7 @@ function enhanceResponsiveTables(root) {
       });
     });
   });
+  applyOverflowTitles(scope);
 }
 
 function onErr(e) {
@@ -2076,9 +2078,9 @@ async function renderDashboard() {
     .map(
       (c) => `
     <tr>
-      <td><button class="linkish cell-primary" data-chat="${c.id}">${escapeHtml(c.requestId)}</button>
-        <div class="cell-sub">${escapeHtml(c.apiKey?.name || '')}</div></td>
-      <td>${escapeHtml(c.model)}</td>
+      <td><button class="linkish cell-primary" data-chat="${c.id}"${titleAttr(c.requestId)}>${escapeHtml(c.requestId)}</button>
+        <div class="cell-sub"${titleAttr(c.apiKey?.name || '')}>${escapeHtml(c.apiKey?.name || '')}</div></td>
+      <td${titleAttr(c.model)}>${escapeHtml(c.model)}</td>
       <td>${badgeStatus(c.status)}</td>
       <td>${badgeMode(c.policyMode || '-')}</td>
       <td>${fmtMs(c.durationMs)}</td>
@@ -2549,16 +2551,16 @@ async function renderChats() {
         : c.promptPreview || '';
       return `
     <tr>
-      <td><button class="linkish cell-primary" data-chat="${c.id}">${escapeHtml(c.requestId)}</button></td>
-      <td><div class="cell-primary">${escapeHtml(c.apiKey?.name || '')}</div><div class="cell-sub">${escapeHtml(c.apiKey?.keyPrefix || '')}</div></td>
-      <td>${escapeHtml(c.model)}</td>
+      <td><button class="linkish cell-primary" data-chat="${c.id}"${titleAttr(c.requestId)}>${escapeHtml(c.requestId)}</button></td>
+      <td><div class="cell-primary"${titleAttr(c.apiKey?.name || '')}>${escapeHtml(c.apiKey?.name || '')}</div><div class="cell-sub"${titleAttr(c.apiKey?.keyPrefix || '')}>${escapeHtml(c.apiKey?.keyPrefix || '')}</div></td>
+      <td${titleAttr(c.model)}>${escapeHtml(c.model)}</td>
       <td>${badgeStatus(c.status)} ${badgeMode(c.policyMode || '-')}</td>
       <td>${attachChips(c.documents)} ${c.documentCount ? `<span class="muted">×${c.documentCount}</span>` : ''}</td>
       <td class="chats-preview-cell">
         ${hasSys ? `<span class="chip sys-chip" title="${escapeHtml(parsed.system.slice(0, 400))}">${escapeHtml(t('chats.hasSystem'))}</span>` : ''}
-        <div class="muted preview-text">${escapeHtml(previewBody)}</div>
+        <div class="muted preview-text"${titleAttr(previewBody)}>${escapeHtml(previewBody)}</div>
       </td>
-      <td class="chats-preview-cell"><div class="muted preview-text">${escapeHtml(c.contentPreview)}</div></td>
+      <td class="chats-preview-cell"><div class="muted preview-text"${titleAttr(c.contentPreview || '')}>${escapeHtml(c.contentPreview)}</div></td>
       <td>${fmtTime(c.createdAt)}</td>
       <td class="muted">${c.durationMs != null ? fmtMs(c.durationMs) : '—'}</td>
     </tr>`;
@@ -2844,7 +2846,7 @@ async function renderKeys() {
           : tf('keys.modelsCount', { n: models.length });
       return `
     <tr>
-      <td><div class="cell-primary">${escapeHtml(k.name)}</div><div class="cell-sub">${escapeHtml(k.keyPrefix)}…</div></td>
+      <td><div class="cell-primary"${titleAttr(k.name)}>${escapeHtml(k.name)}</div><div class="cell-sub"${titleAttr(k.keyPrefix)}>${escapeHtml(k.keyPrefix)}…</div></td>
       <td>${badgeRole(k.role)}</td>
       <td>${badgeMode(k.mode)}</td>
       <td>${fmtPerMin(k.rateLimit)}</td>
@@ -3209,14 +3211,14 @@ async function renderDocuments() {
     .map(
       (d) => `
     <tr>
-      <td><button class="linkish cell-primary" data-doc="${d.id}">${escapeHtml(d.originalName)}</button>
+      <td><button class="linkish cell-primary" data-doc="${d.id}"${titleAttr(d.originalName)}>${escapeHtml(d.originalName)}</button>
         ${isImageMime(d.mimeType) ? `<span class="chip img">${escapeHtml(t('chats.img'))}</span>` : ''}</td>
       <td>${escapeHtml(d.apiKey?.name || '')}</td>
       <td>${escapeHtml(d.mimeType)}</td>
       <td>${fmtBytes(d.sizeBytes)}</td>
       <td>
         <span title="${escapeHtml(d.storagePath || '')}">${escapeHtml(storageTypeLabel(d.storageType))}</span>
-        ${d.storagePath ? `<div class="cell-sub">${escapeHtml(d.storagePath)}</div>` : ''}
+        ${d.storagePath ? `<div class="cell-sub"${titleAttr(d.storagePath)}>${escapeHtml(d.storagePath)}</div>` : ''}
       </td>
       <td>${fmtTime(d.createdAt)}</td>
       <td><div class="row-actions">
@@ -3514,19 +3516,20 @@ async function renderAudit() {
     .join('');
 
   const bodyHtml = (data.data || [])
-    .map(
-      (a) => `
+    .map((a) => {
+      const meta = formatAuditMeta(a.metaJson);
+      return `
     <tr>
       <td>${fmtTime(a.createdAt)}</td>
       <td title="${escapeHtml(a.action || '')}"><span class="cell-primary">${escapeHtml(auditActionLabel(a.action))}</span></td>
       <td>
         <div>${escapeHtml(auditResourceLabel(a.resource))}</div>
-        ${a.resourceId ? `<div class="cell-sub audit-id" title="${escapeHtml(a.resourceId)}">${escapeHtml(a.resourceId)}</div>` : ''}
+        ${a.resourceId ? `<div class="cell-sub audit-id"${titleAttr(a.resourceId)}>${escapeHtml(a.resourceId)}</div>` : ''}
       </td>
-      <td>${escapeHtml(a.apiKey?.name || '-')}</td>
-      <td class="muted audit-meta">${escapeHtml(formatAuditMeta(a.metaJson))}</td>
-    </tr>`,
-    )
+      <td${titleAttr(a.apiKey?.name || '')}>${escapeHtml(a.apiKey?.name || '-')}</td>
+      <td class="muted audit-meta"${titleAttr(meta)}>${escapeHtml(meta)}</td>
+    </tr>`;
+    })
     .join('');
 
   const filter = filterPanelHtml({
@@ -4327,7 +4330,7 @@ async function renderMedia() {
     <tr>
       <td>
         <div class="cell-primary mono" title="${escapeHtml(a.id)}">${escapeHtml(String(a.id).slice(0, 8))}…</div>
-        <div class="cell-sub">${escapeHtml(fname || a.source || '—')}</div>
+        <div class="cell-sub"${titleAttr(fname || a.source || '')}>${escapeHtml(fname || a.source || '—')}</div>
       </td>
       <td>${escapeHtml(a.kind || '—')}</td>
       <td class="muted">${escapeHtml(mime || '—')}</td>
@@ -5527,7 +5530,7 @@ async function renderUsage() {
   const modelRows = modelSlice
     .map(
       (m) =>
-        `<tr><td class="cell-primary">${escapeHtml(m.model)}</td><td>${m.requests}</td></tr>`,
+        `<tr><td class="cell-primary"${titleAttr(m.model)}>${escapeHtml(m.model)}</td><td>${m.requests}</td></tr>`,
     )
     .join('');
 
@@ -7430,10 +7433,12 @@ async function renderPm2() {
         </div>
       </div>
       <div class="panel-pad">
+        <p class="muted" style="margin:0 0 10px;font-size:0.82rem">${escapeHtml(t('pm2.identityLockedHint'))}</p>
+        <p class="muted" style="margin:0 0 10px;font-size:0.82rem">${escapeHtml(t('pm2.reservedEnvHint'))}</p>
         <div class="form-grid pm2-config-form">
-          <label>${escapeHtml(t('pm2.fieldName'))}<input id="pm2-cfg-name" value="${escapeHtml(cfg.name || '')}" /></label>
-          <label>${escapeHtml(t('pm2.fieldScript'))}<input id="pm2-cfg-script" value="${escapeHtml(cfg.script || 'dist/server.js')}" /></label>
-          <label>${escapeHtml(t('pm2.fieldCwd'))}<input id="pm2-cfg-cwd" value="${escapeHtml(cfg.cwd || '')}" placeholder="${escapeHtml(t('pm2.phCwd'))}" /></label>
+          <label>${escapeHtml(t('pm2.fieldName'))}<input id="pm2-cfg-name" value="${escapeHtml(cfg.name || '')}" readonly /></label>
+          <label>${escapeHtml(t('pm2.fieldScript'))}<input id="pm2-cfg-script" value="${escapeHtml(cfg.script || 'dist/server.js')}" readonly /></label>
+          <label>${escapeHtml(t('pm2.fieldCwd'))}<input id="pm2-cfg-cwd" value="${escapeHtml(cfg.cwd || '')}" placeholder="${escapeHtml(t('pm2.phCwd'))}" readonly /></label>
           <label>${escapeHtml(t('pm2.fieldInstances'))}<input id="pm2-cfg-instances" value="${escapeHtml(String(cfg.instances ?? 1))}" placeholder="${escapeHtml(t('pm2.phInstances'))}" /></label>
           <label>${escapeHtml(t('pm2.fieldExecMode'))}
             <select id="pm2-cfg-exec">
@@ -7455,7 +7460,7 @@ async function renderPm2() {
             </select>
           </label>
           <label class="check"><input type="checkbox" id="pm2-cfg-autorestart" ${cfg.autorestart !== false ? 'checked' : ''}/> ${escapeHtml(t('pm2.fieldAutorestart'))}</label>
-          <label class="check"><input type="checkbox" id="pm2-cfg-watch" ${cfg.watch ? 'checked' : ''}/> ${escapeHtml(t('pm2.fieldWatch'))}</label>
+          <label class="check"><input type="checkbox" id="pm2-cfg-watch" ${cfg.watch ? 'checked' : ''} disabled/> ${escapeHtml(t('pm2.fieldWatch'))}</label>
           <label class="check"><input type="checkbox" id="pm2-cfg-mergelogs" ${cfg.merge_logs !== false ? 'checked' : ''}/> ${escapeHtml(t('pm2.fieldMergeLogs'))}</label>
           <label class="check"><input type="checkbox" id="pm2-cfg-time" ${cfg.time !== false ? 'checked' : ''}/> ${escapeHtml(t('pm2.fieldTime'))}</label>
           <label class="full">${escapeHtml(t('pm2.fieldEnvExtra'))}<textarea id="pm2-cfg-envextra" rows="4" placeholder="${escapeHtml(t('pm2.phEnv'))}">${escapeHtml(envExtraText)}</textarea></label>
@@ -10919,8 +10924,8 @@ function catalogDlDockHtml() {
         <div class="catalog-dl-job catalog-dl-${escapeHtml(job.status)}" data-dl-id="${escapeHtml(job.spec)}">
           <div class="catalog-dl-job-head">
             <div>
-              <div class="cell-primary">${escapeHtml(job.label || job.id)}</div>
-              <div class="cell-sub mono">${escapeHtml(job.spec)}</div>
+              <div class="cell-primary"${titleAttr(job.label || job.id)}>${escapeHtml(job.label || job.id)}</div>
+              <div class="cell-sub mono"${titleAttr(job.spec)}>${escapeHtml(job.spec)}</div>
             </div>
             <span class="badge ${job.status === 'error' ? 'warn' : job.status === 'done' ? 'success' : 'muted'}">${escapeHtml(badge)}</span>
           </div>
@@ -11065,8 +11070,8 @@ function catalogHubRowHtml(h, local) {
   return `
       <tr>
         <td>
-          <div class="cell-primary">${escapeHtml(catalogPackName(h))}</div>
-          <div class="cell-sub mono">${escapeHtml(h.id)}</div>
+          <div class="cell-primary"${titleAttr(catalogPackName(h))}>${escapeHtml(catalogPackName(h))}</div>
+          <div class="cell-sub mono"${titleAttr(h.id)}>${escapeHtml(h.id)}</div>
         </td>
         <td><span class="badge muted">${escapeHtml(catalogModalityLabel(h.modality))}</span></td>
         <td><span class="badge muted">${escapeHtml(h.runtime || '—')}</span></td>
@@ -11248,8 +11253,8 @@ async function renderCatalog() {
       return `
       <tr>
         <td>
-          <div class="cell-primary">${escapeHtml(catalogPackName(p))}</div>
-          <div class="cell-sub mono" title="${escapeHtml(p.id)}">${escapeHtml(p.id)}</div>
+          <div class="cell-primary"${titleAttr(catalogPackName(p))}>${escapeHtml(catalogPackName(p))}</div>
+          <div class="cell-sub mono"${titleAttr(p.id)}>${escapeHtml(p.id)}</div>
         </td>
         <td><span class="badge muted">${escapeHtml(catalogModalityLabel(p.modality))}</span></td>
         <td><span class="badge muted">${escapeHtml(p.runtime || '—')}</span></td>

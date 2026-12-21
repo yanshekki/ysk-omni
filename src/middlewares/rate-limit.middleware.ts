@@ -85,6 +85,20 @@ function buildChatLimiter(): RateLimitRequestHandler {
   });
 }
 
+function buildOtpLoginLimiter(): RateLimitRequestHandler {
+  return rateLimit({
+    windowMs: 5 * 60 * 1000,
+    max: 10,
+    standardHeaders: true,
+    legacyHeaders: false,
+    keyGenerator: (req: Request) => `otp-ip:${clientIp(req)}`,
+    handler: (req) => {
+      onRateLimited(req, 'Admin login rate limit exceeded');
+    },
+    validate: { xForwardedForHeader: false },
+  });
+}
+
 function buildAdminLimiter(): RateLimitRequestHandler {
   return rateLimit({
     windowMs: 60_000,
@@ -121,12 +135,14 @@ let _global: RateLimitRequestHandler = buildGlobalLimiter();
 let _chat: RateLimitRequestHandler = buildChatLimiter();
 let _burst: RateLimitRequestHandler = buildBurstLimiter();
 let _admin: RateLimitRequestHandler = buildAdminLimiter();
+let _otp: RateLimitRequestHandler = buildOtpLoginLimiter();
 
 export function rebuildRateLimiters(): void {
   _global = buildGlobalLimiter();
   _chat = buildChatLimiter();
   _burst = buildBurstLimiter();
   _admin = buildAdminLimiter();
+  _otp = buildOtpLoginLimiter();
 }
 
 /** Wrappers so app.use / routes always hit the latest limiter instances. */
@@ -169,6 +185,14 @@ export function adminApiLimiter(
   next: NextFunction,
 ): void {
   _admin(req, res, next);
+}
+
+export function otpLoginLimiter(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): void {
+  _otp(req, res, next);
 }
 
 // Rebuild when Admin saves policy

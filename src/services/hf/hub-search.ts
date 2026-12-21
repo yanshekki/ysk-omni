@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import https from 'node:https';
 import path from 'node:path';
 import { omniHome } from '../../config/omni-home';
+import { hfHeadersForUrl } from './client';
 
 export const HUB_POPULAR_LIMIT = 50;
 
@@ -36,11 +37,8 @@ export type HubSearchResult = {
   source: 'huggingface.co/api/models';
 };
 
-function hfHeaders(): Record<string, string> {
-  const token = process.env.HF_TOKEN?.trim();
-  const h: Record<string, string> = { 'User-Agent': 'ysk-omni' };
-  if (token) h.Authorization = `Bearer ${token}`;
-  return h;
+function hfHeaders(url: string): Record<string, string> {
+  return hfHeadersForUrl(url);
 }
 
 export function parseLinkCursor(link: string | null | undefined): string | null {
@@ -217,7 +215,7 @@ export function buildHubSearchUrl(opts: {
 
 function getJsonWithLink(url: string): Promise<{ json: unknown; link: string | null }> {
   return new Promise((resolve, reject) => {
-    const req = https.get(url, { headers: hfHeaders() }, (res) => {
+    const req = https.get(url, { headers: hfHeaders(url) }, (res) => {
       const chunks: Buffer[] = [];
       res.on('data', (c) => chunks.push(c as Buffer));
       res.on('end', () => {

@@ -104,19 +104,18 @@ export function createApp() {
 
   app.use(
     helmet({
-      // Admin SPA: same-origin JS + Google Fonts. No inline scripts (boot.js loads app.js).
+      // Admin SPA: same-origin JS + local fonts. Element style attributes stay
+      // on style-src-attr because the Admin UI sets width/layout inline.
+      // style-src-elem is 'self' only (no inline <style> blocks).
       contentSecurityPolicy: {
         useDefaults: true,
         directives: {
           'default-src': ["'self'"],
           'script-src': ["'self'"],
-          'style-src': ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
-          'style-src-elem': [
-            "'self'",
-            "'unsafe-inline'",
-            'https://fonts.googleapis.com',
-          ],
-          'font-src': ["'self'", 'data:', 'https://fonts.gstatic.com'],
+          'style-src': ["'self'"],
+          'style-src-elem': ["'self'"],
+          'style-src-attr': ["'unsafe-inline'"],
+          'font-src': ["'self'", 'data:'],
           'img-src': ["'self'", 'data:', 'blob:'],
           // Media library lightbox uses blob: object URLs for <video>/<audio>
           'media-src': ["'self'", 'blob:'],
@@ -160,8 +159,28 @@ export function createApp() {
 
   const adminDir = path.join(process.cwd(), 'public', 'admin');
   const disabledPage = path.join(adminDir, 'disabled.html');
+  /** Same-origin assets for the disabled page (no inline style/script; CSP 'self'). */
+  const disabledPanelFiles: Record<string, string> = {
+    '/assets/logo.svg': path.join(adminDir, 'assets', 'logo.svg'),
+    '/disabled.css': path.join(adminDir, 'disabled.css'),
+    '/disabled.js': path.join(adminDir, 'disabled.js'),
+  };
 
-  // Gate SPA when panel is off — only serve disabled page (+ logo for branding)
+  const sendDisabledPanelFile = (
+    reqPath: string,
+    res: express.Response,
+    next: express.NextFunction,
+  ): boolean => {
+    const file = disabledPanelFiles[reqPath];
+    if (!file) return false;
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+    res.sendFile(file, (err) => {
+      if (err) next();
+    });
+    return true;
+  };
+
+  // Gate SPA when panel is off — only serve disabled page + its same-origin assets
   app.use('/admin', async (req, res, next) => {
     if (req.path.startsWith('/api')) {
       next();
@@ -173,20 +192,14 @@ export function createApp() {
       return;
     }
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
-    // Allow logo for disabled page
-    if (req.path === '/assets/logo.svg') {
-      res.sendFile(path.join(adminDir, 'assets', 'logo.svg'), (err) => {
-        if (err) next();
-      });
-      return;
-    }
+    if (sendDisabledPanelFile(req.path, res, next)) return;
     res.status(503).sendFile(disabledPage, (err) => {
       if (err) {
         res
           .status(503)
           .type('html')
           .send(
-            '<!doctype html><meta charset="utf-8"><title>Admin off</title><body style="font-family:system-ui;padding:2rem"><h1>Admin panel disabled</h1><p>Run: <code>ysk-omni admin on</code></p></body>',
+            '<!doctype html><meta charset="utf-8"><title>Admin off</title><link rel="stylesheet" href="/admin/disabled.css"><h1>Admin panel disabled</h1><p>Run: <code>ysk-omni admin on</code></p>',
           );
       }
     });
