@@ -230,7 +230,8 @@ export function shell(content: string): string {
           <button type="button" class="icon-btn" id="nav-close" aria-label="${escapeHtml(t('shell.closeMenu'))}">${ICONS.close}</button>
         </div>
         <div class="ysk-drawer-controls">
-          <button type="button" class="cmdk-trigger" id="btn-cmdk-mobile" style="flex:1;justify-content:center">${ICONS.search}<span>${escapeHtml(tr('shell.quickJump', 'Quick Jump'))}</span></button>
+          <button type="button" class="cmdk-trigger" id="btn-cmdk-mobile" style="width:100%;justify-content:center">${ICONS.search}<span>${escapeHtml(tr('shell.quickJump', 'Quick Jump'))}</span></button>
+          ${langSwitchHtml()}
         </div>
         <nav class="nav-scroll" aria-label="Primary mobile">
           ${groupsHtml}

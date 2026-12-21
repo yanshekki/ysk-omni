@@ -1318,7 +1318,8 @@ function shell(content) {
           <button type="button" class="icon-btn" id="nav-close" aria-label="${escapeHtml(t('shell.closeMenu'))}">${ICONS.close}</button>
         </div>
         <div class="ysk-drawer-controls">
-          <button type="button" class="cmdk-trigger" id="btn-cmdk-mobile" style="flex:1;justify-content:center">${ICONS.search}<span>${escapeHtml(tr('shell.quickJump', 'Quick Jump'))}</span></button>
+          <button type="button" class="cmdk-trigger" id="btn-cmdk-mobile" style="width:100%;justify-content:center">${ICONS.search}<span>${escapeHtml(tr('shell.quickJump', 'Quick Jump'))}</span></button>
+          ${langSwitchHtml()}
         </div>
         <nav class="nav-scroll" id="sidebar-nav-scroll" aria-label="Primary mobile">
           ${groupsHtml}
@@ -2613,7 +2614,7 @@ async function renderChats() {
       </label>`,
   });
 
-  const table = dataTablePanelHtml({
+  const table = `<div class="chats-table-wrap">${dataTablePanelHtml({
     headHtml: `
       <th>${escapeHtml(t('chats.request'))}</th>
       <th>${escapeHtml(t('chats.apiKey'))}</th>
@@ -2633,7 +2634,7 @@ async function renderChats() {
       offset: f.offset,
       idPrefix: 'chats',
     }),
-  });
+  })}</div>`;
 
   mountShell(`
     <div class="topbar">
@@ -2900,7 +2901,7 @@ async function renderKeys() {
       </label>`,
   });
 
-  const table = dataTablePanelHtml({
+  const table = `<div class="keys-table-wrap">${dataTablePanelHtml({
     headHtml: `
       ${sortThHtml({ field: 'name', label: t('keys.name'), filterRef: f })}
       ${sortThHtml({ field: 'role', label: t('keys.role'), filterRef: f })}
@@ -2921,7 +2922,7 @@ async function renderKeys() {
       offset: f.offset,
       idPrefix: 'keys',
     }),
-  });
+  })}</div>`;
 
   mountShell(`
     <div class="topbar">

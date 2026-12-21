@@ -181,6 +181,11 @@ export function initCommandPalette(cfg: CmdkConfig): void {
   if (globalKeyBound || typeof window === 'undefined') return;
   globalKeyBound = true;
   window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && isCommandPaletteOpen()) {
+      e.preventDefault();
+      closeCommandPalette();
+      return;
+    }
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
       e.preventDefault();
       if (isCommandPaletteOpen()) closeCommandPalette();

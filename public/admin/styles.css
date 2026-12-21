@@ -871,36 +871,36 @@ tr:hover td {
   white-space: nowrap;
 }
 .badge.success {
-  background: rgba(16, 185, 129, 0.12);
-  color: #059669;
+  background: rgba(16, 185, 129, 0.14);
+  color: #047857;
 }
 .badge.error {
   background: rgba(239, 68, 68, 0.12);
-  color: #dc2626;
+  color: #b91c1c;
 }
 .badge.pending {
-  background: rgba(245, 158, 11, 0.12);
-  color: #d97706;
+  background: rgba(245, 158, 11, 0.14);
+  color: #b45309;
 }
 .badge.safe {
-  background: rgba(16, 185, 129, 0.12);
-  color: #059669;
+  background: rgba(16, 185, 129, 0.14);
+  color: #047857;
 }
 .badge.agent {
-  background: rgba(139, 92, 246, 0.12);
-  color: #7c3aed;
+  background: rgba(139, 92, 246, 0.14);
+  color: #6d28d9;
 }
 .badge.warn {
   background: rgba(245, 158, 11, 0.14);
-  color: #d97706;
+  color: #b45309;
 }
 .badge.info {
   background: rgba(59, 130, 246, 0.12);
-  color: #2563eb;
+  color: #1d4ed8;
 }
 .badge.muted {
   background: rgba(100, 116, 139, 0.12);
-  color: #64748b;
+  color: #475569;
 }
 .mono {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -7838,10 +7838,25 @@ body.nav-open .app-shell.ysk-shell .sidebar.ysk-mobile-drawer {
 }
 .ysk-drawer-controls {
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  align-items: stretch;
   gap: 8px;
-  flex-wrap: wrap;
-  margin-bottom: 10px;
+  margin-bottom: 12px;
+}
+.app-shell.ysk-shell .ysk-mobile-drawer .lang-switch {
+  display: block !important;
+  width: 100%;
+  margin: 0;
+}
+.app-shell.ysk-shell .ysk-mobile-drawer .lang-switch-btn {
+  width: 100%;
+  min-height: 36px;
+  height: 36px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-canvas);
+}
+#btn-cmdk-mobile span {
+  display: inline !important;
 }
 .nav-btn {
   border-left: 3px solid transparent;
@@ -7957,15 +7972,16 @@ button.dash-kpi:hover {
   letter-spacing: -0.03em;
 }
 .dash-secondary-strip {
-  gap: 0;
+  gap: 1px;
   border: 1px solid var(--border-color);
   background: var(--border-color);
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));
 }
 .dash-mini-stat {
   border: 0;
   background: var(--bg-card);
-  padding: 12px 16px;
+  padding: 13px 18px;
+  gap: 14px;
 }
 button.dash-mini-stat:hover {
   background: var(--bg-card-hover);
@@ -8084,6 +8100,152 @@ table.data-table thead th {
   font-size: 0.7rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+  padding: 10px 11px;
+}
+table.data-table thead th.th-sort .th-sort-btn {
+  padding: 10px 11px;
+}
+table.data-table tbody td {
+  padding: 11px 11px;
+}
+/* Fix inline-flex cell collapse (Support Web3 table right-edge step) */
+table.data-table td.row-actions {
+  display: table-cell;
+  width: auto;
+  text-align: right;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+table.data-table td.row-actions > .btn + .btn,
+table.data-table td.row-actions > a + a {
+  margin-left: 6px;
+}
+table.data-table .row-actions .btn.sm,
+table.data-table td.row-actions .btn.sm {
+  padding: 0 9px;
+  font-size: 0.73rem;
+}
+/* API Keys 10-col compact layout so all 3 action buttons fit at 1440px */
+.keys-table-wrap table.data-table th:nth-child(2),
+.keys-table-wrap table.data-table td:nth-child(2),
+.keys-table-wrap table.data-table th:nth-child(3),
+.keys-table-wrap table.data-table td:nth-child(3),
+.keys-table-wrap table.data-table th:nth-child(8),
+.keys-table-wrap table.data-table td:nth-child(8) {
+  width: 4.9rem;
+}
+.keys-table-wrap table.data-table th:nth-child(4),
+.keys-table-wrap table.data-table td:nth-child(4) {
+  width: 5.5rem;
+}
+.keys-table-wrap table.data-table th:nth-child(5),
+.keys-table-wrap table.data-table td:nth-child(5) {
+  width: 5.8rem;
+}
+.keys-table-wrap table.data-table th:nth-child(6),
+.keys-table-wrap table.data-table td:nth-child(6) {
+  width: 8.5rem;
+}
+.keys-table-wrap table.data-table th:nth-child(7),
+.keys-table-wrap table.data-table td:nth-child(7) {
+  width: 9rem;
+}
+.keys-table-wrap table.data-table th:nth-child(9),
+.keys-table-wrap table.data-table td:nth-child(9) {
+  width: 9.5rem;
+}
+.keys-table-wrap table.data-table th:nth-child(10),
+.keys-table-wrap table.data-table td:nth-child(10) {
+  width: 12.25rem;
+}
+/* Chats table: ensure timestamp doesn't clip at 1440px */
+.chats-table-wrap table.data-table th:nth-child(4),
+.chats-table-wrap table.data-table td:nth-child(4) {
+  width: 7.5rem;
+}
+.chats-table-wrap table.data-table th:nth-child(5),
+.chats-table-wrap table.data-table td:nth-child(5) {
+  width: 4.5rem;
+}
+.chats-table-wrap table.data-table th:nth-child(8),
+.chats-table-wrap table.data-table td:nth-child(8) {
+  width: 11.75rem;
+}
+.chats-table-wrap table.data-table th:nth-child(9),
+.chats-table-wrap table.data-table td:nth-child(9) {
+  width: 5.5rem;
+}
+/* Support Web3 wallets table balanced columns */
+.support-wallets table.data-table th:nth-child(3),
+.support-wallets table.data-table td:nth-child(3) {
+  width: 6.5rem;
+}
+
+/* Dark-mode DDoS / Queue preset badge contrast (P1 #4) */
+html[data-theme='dark'] .ddos-preset-badge::before {
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.12);
+}
+html[data-theme='dark'] .ddos-preset-badge.is-relaxed {
+  background: rgba(16, 185, 129, 0.2);
+  color: #6ee7b7;
+}
+html[data-theme='dark'] .ddos-preset-badge.is-balanced {
+  background: rgba(59, 130, 246, 0.22);
+  color: #93c5fd;
+}
+html[data-theme='dark'] .ddos-preset-badge.is-strict {
+  background: rgba(239, 68, 68, 0.22);
+  color: #fca5a5;
+}
+html[data-theme='dark'] .ddos-preset-badge.is-custom {
+  background: rgba(139, 92, 246, 0.24);
+  color: #ddd6fe;
+}
+
+/* Light-mode logo backing so #c9d1d9 Y-circuit stays crisp (P2 #7) */
+html:not([data-theme='dark']) .login-brand-row img {
+  background: #131314;
+  padding: 4px;
+  border: 1px solid rgba(19, 19, 20, 0.18);
+}
+html:not([data-theme='dark']) .ysk-brand img {
+  background: #131314;
+  padding: 3px;
+}
+
+/* Dashboard ring KPIs side-by-side (P1 #3) */
+.dash-kpi.dash-kpi-with-ring {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.dash-kpi.dash-kpi-with-ring .dash-kpi-body {
+  text-align: left;
+  min-width: 0;
+  flex: 1;
+}
+.dash-kpi.dash-kpi-with-ring .ysk-donut {
+  flex-shrink: 0;
+}
+
+/* Settings safe fields symmetric 3-column row + full model row (P2 #11) */
+@media (min-width: 901px) {
+  .settings-safe-fields {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .settings-safe-fields > .full {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Chat Playground row-2 toolbar balance (P2 #11) */
+.chat-toolbar > label {
+  flex: 1 1 160px;
+}
+.chat-toolbar .chat-checks {
+  gap: 10px 18px;
+  padding-top: 2px;
 }
 .badge,
 .fit-badge {
@@ -8293,7 +8455,18 @@ table.data-table thead th {
     padding: 12px 14px;
   }
   .dash-hero {
-    padding-left: 14px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 8px 0 8px 14px;
+  }
+  .dash-hero-text {
+    width: 100%;
+    text-align: left;
+  }
+  .dash-hero-meta {
+    width: 100%;
+    justify-content: flex-start;
   }
   .chat-page {
     height: calc(100dvh - var(--navbar-height) - var(--subbar-height) - 64px);
