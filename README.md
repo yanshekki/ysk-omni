@@ -10,7 +10,7 @@ Language: [中文](README.zh.md) · English
 | **Website** | [https://ysk.hk/](https://ysk.hk/) |
 | **Product** | [https://ysk.hk/products/ysk-omni](https://ysk.hk/products/ysk-omni) |
 | **Contact** | [email@ysk.hk](mailto:email@ysk.hk) |
-| **Version** | 1.1.5 |
+| **Version** | 1.2.0 |
 | **License** | MIT |
 | **CLI** | `ysk-omni` · alias `ysko` |
 | **Default port** | **3850** |
@@ -38,6 +38,17 @@ curl -sS http://127.0.0.1:3850/v1/models \
 ```
 
 ## Changelog
+
+### 1.2.0 — 2026-12-21
+
+### Features
+
+- **YSK.hk architectural Obsidian layout:** Fixed `66px` top mega-navbar with 5-column slide-down group panels, persistent 5-column hairline grid guides, Obsidian dark default (`#131314` / `#1d1d1d` / `#212020` / `#000000`) with `#e1dfe9` stone light counterpart, solid Cobalt `#2563eb` accents, razor-sharp `0px` geometry, and `.btn-wipe` buttons. The disabled-admin page keeps CSP-compliant external `/admin/disabled.css` and `/admin/disabled.js`.
+- **Tiny media worker CLI and Admin controls:** `ysk-omni media status|start|stop` start `scripts/start-tiny-media-worker.sh` (PM2 app `ysk-omni-media` when the gateway uses PM2). Admin → Media shows listen / our-worker / weights and Start/Stop. Connection refused is **503** `worker_not_running`.
+
+### Internal/CI
+
+- Bump the package version to 1.2.0, update Admin fixtures, and rebuild the Admin bundle so the footer and menu show v1.2.0.
 
 ### 1.1.5 — 2026-12-20
 
@@ -78,30 +89,6 @@ curl -sS http://127.0.0.1:3850/v1/models \
 ### Internal/CI
 
 - Bump the package version to 1.1.4, update Admin fixtures, and rebuild the Admin bundle so the sidebar shows v1.1.4.
-
-### 1.1.3 — 2026-12-13
-
-### Security
-
-- **Model pull (F-01 / F-03 / F-04 / F-17):** `POST /v1/models/pull` stays available to client keys by default. Pulls are audited, honor a non-empty `allowedModels` list, cap non-GGUF snapshot files at 8 GiB (`OMNI_PULL_MAX_BYTES`) and GGUF at 128 GiB (`OMNI_PULL_MAX_GGUF_BYTES`) so 32B/70B single-file quants still pull, abort oversized or timed-out downloads, strip `HF_TOKEN` on non-Hugging-Face redirects, and reject `..` snapshot paths. Set `OMNI_CLIENT_MODEL_PULL=false` to require an admin key.
-- **Engine autoload (F-02):** Chat and embeddings still auto-load an already registered model (default `OMNI_AUTO_LOAD_ENGINE=true`). Set `false` to require Admin load first; an already loaded engine still serves.
-- **Bind / Admin panel (F-05):** Default `HOST=0.0.0.0` and `ADMIN_PANEL_ENABLED=true` are unchanged. Binding all interfaces now logs a warning to put TLS in front and not expose TCP 3850.
-- **HTTP update (F-06):** Admin one-click update stays enabled (`OMNI_HTTP_UPDATE=true`). Failed updates no longer return command logs in JSON. Set `OMNI_HTTP_UPDATE=false` to CLI-only.
-- **PM2 config (F-07):** HTTP PUT still updates the `ysk-omni` app (instances, memory, restart, safe `env_extra`). HTTP cannot set `script`, `cwd`, `name`, or `watch` to a new value; already-saved identity fields are kept on both read and save. `NODE_OPTIONS` / `LD_PRELOAD` / secret env keys are stripped from HTTP input.
-- **Vision SSRF (F-08):** Remote image fetch pins the resolved public IP and blocks NAT64, 6to4, ULA, and extra IPv6 prefixes.
-- **Media at rest (F-09):** New media files are AES-256-GCM with mode `0600`. Existing plaintext media still reads.
-- **Admin sessions (F-10):** TTL stays 12 hours and the token stays in `sessionStorage`. IP mismatches are audited; optional `OMNI_ADMIN_SESSION_BIND_IP=true` rejects them.
-- **Auth CPU (F-11):** API key and OTP scrypt verification is async with a parallel cap. OTP login has a dedicated limiter.
-- **Kokoro install (F-12):** Docker publishes `127.0.0.1:8880:8880`.
-- **Documents (F-13):** Client keys stay owner-scoped. Admin keys on `/v1` can still read any document; those reads are audited. `OMNI_V1_ADMIN_OWNER_SCOPE=true` makes admin keys owner-scoped too. Do not give admin keys to apps.
-- **Shared catalog (F-14):** Empty `allowedModels` still means all models. `OMNI_REQUIRE_CLIENT_ALLOWLIST=true` requires a list on new client keys.
-- **Admin system (F-15):** `GET /admin/api/system` no longer returns the absolute `storageDir`.
-- **`/ready` (F-16):** Unauthenticated ready returns only `status` and `timestamp` (200/503).
-- **CSP (F-18):** Google Fonts origins removed. `'unsafe-inline'` remains for Admin element styles.
-
-### Internal/CI
-
-- Bump the package version to 1.1.3, update Admin fixtures, and rebuild the Admin bundle so the sidebar shows v1.1.3.
 
 Full changelog: [CHANGELOG.md](./CHANGELOG.md).
 

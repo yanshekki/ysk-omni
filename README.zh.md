@@ -10,7 +10,7 @@ Language: [English](README.md) · 中文
 | **網站** | [https://ysk.hk/](https://ysk.hk/) |
 | **產品** | [https://ysk.hk/products/ysk-omni](https://ysk.hk/products/ysk-omni) |
 | **聯絡** | [email@ysk.hk](mailto:email@ysk.hk) |
-| **版本** | 1.1.5 |
+| **版本** | 1.2.0 |
 | **授權** | MIT |
 | **CLI** | `ysk-omni` · 短名 `ysko` |
 | **預設連接埠** | **3850** |
@@ -38,6 +38,17 @@ curl -sS http://127.0.0.1:3850/v1/models \
 ```
 
 ## 更新日誌
+
+### 1.2.0 — 2026-12-21
+
+### 新功能
+
+- **ysk.hk 建築風 Obsidian 版面改版：** 固定頂部 `66px` Mega-Navbar 與 5 欄下拉面板、5 欄 hairline 建築導線、預設 Obsidian 深色（`#131314`／`#1d1d1d`／`#212020`／`#000000`）與 `#e1dfe9` 石灰淺色雙主題、純色 Cobalt `#2563eb` 強調色、`0px` 直角幾何與 `.btn-wipe` 掃色按鈕。關閉頁維持 CSP 相容的外部 `/admin/disabled.css` 與 `/admin/disabled.js`。
+- **小型媒體 worker 的 CLI 與 Admin 控制：** `ysk-omni media status|start|stop` 啟動 `scripts/start-tiny-media-worker.sh`（閘道若由 PM2 管理則登記 `ysk-omni-media`）。Admin → 媒體庫顯示是否在聽／是否為我們的 worker／權重，以及啟動／停止。連線被拒回 **503** `worker_not_running`。
+
+### 內部／CI
+
+- 將套件版本升至 1.2.0、更新 Admin fixtures，並重建 Admin bundle，讓頁尾與選單顯示 v1.2.0。
 
 ### 1.1.5 — 2026-12-20
 
@@ -78,30 +89,6 @@ curl -sS http://127.0.0.1:3850/v1/models \
 ### 內部／CI
 
 - 將套件版本升至 1.1.4、更新 Admin fixtures，並重建 Admin bundle，讓側欄顯示 v1.1.4。
-
-### 1.1.3 — 2026-12-13
-
-### 保安
-
-- **模型拉取（F-01／F-03／F-04／F-17）：** 預設仍准 client 金鑰使用 `POST /v1/models/pull`。拉取會寫審計、遵守非空 `allowedModels`、非 GGUF 單檔 8 GiB（`OMNI_PULL_MAX_BYTES`）、GGUF 128 GiB（`OMNI_PULL_MAX_GGUF_BYTES`，32B／70B 單檔仍可拉）、逾時中止、跨站 redirect 剝走 `HF_TOKEN`、拒絕 `..` 路徑。設 `OMNI_CLIENT_MODEL_PULL=false` 則需 admin 金鑰。
-- **引擎自動載入（F-02）：** 對話／向量嵌入仍會為已登錄模型自動載入（`OMNI_AUTO_LOAD_ENGINE=true`）。設 `false` 則需先由 Admin 載入；已載入引擎照常服務。
-- **監聽／Admin 面板（F-05）：** 預設 `HOST=0.0.0.0` 與 `ADMIN_PANEL_ENABLED=true` 不變。綁定全部介面時會警告：前面加 TLS 反向代理，唔好把 TCP 3850 直接公開。
-- **HTTP 更新（F-06）：** Admin 一鍵更新預設仍然可用。失敗時不再把命令 log 回 JSON。`OMNI_HTTP_UPDATE=false` 則只准 CLI。
-- **PM2 設定（F-07）：** HTTP PUT 仍可管理 `ysk-omni`（實例、記憶體、重啟、安全 `env_extra`）。HTTP 唔能把 `script`／`cwd`／`name`／`watch` 改成新值；已存檔的身份欄位喺讀取同儲存都會保留。HTTP 輸入會剔除 `NODE_OPTIONS`／`LD_PRELOAD`／密鑰類環境變數。
-- **Vision SSRF（F-08）：** 遠端圖片改為釘死已解析的公網 IP，並擋 NAT64、6to4、ULA 等 IPv6 前綴。
-- **媒體落地（F-09）：** 新媒體以 AES-256-GCM 與 `0600` 寫入；既有明文檔仍可讀。
-- **Admin session（F-10）：** TTL 維持 12 小時，token 仍在 `sessionStorage`。IP 不一致會審計；可選 `OMNI_ADMIN_SESSION_BIND_IP=true` 拒絕。
-- **認證 CPU（F-11）：** API 金鑰與 OTP 的 scrypt 改非阻塞並限制並行。OTP 登入另有專用限流。
-- **Kokoro 安裝（F-12）：** Docker 只綁 `127.0.0.1:8880:8880`。
-- **文件（F-13）：** Client 金鑰維持擁有者隔離。Admin 金鑰在 `/v1` 仍可讀任何文件（會審計）。`OMNI_V1_ADMIN_OWNER_SCOPE=true` 則連 admin 金鑰都只准自己的文件。唔好把 admin 金鑰發給應用。
-- **共用目錄（F-14）：** 空 `allowedModels` 仍等於全部模型。`OMNI_REQUIRE_CLIENT_ALLOWLIST=true` 要求新建 client 金鑰必須填清單。
-- **Admin system（F-15）：** `GET /admin/api/system` 不再回絕對 `storageDir`。
-- **`/ready`（F-16）：** 未認證探活只回 `status` 與 `timestamp`（200／503）。
-- **CSP（F-18）：** 移除 Google Fonts。Admin 元素樣式仍需要 `'unsafe-inline'`。
-
-### 內部／CI
-
-- 將套件版本升至 1.1.3、更新 Admin fixtures，並重建 Admin bundle，讓側欄顯示 v1.1.3。
 
 完整更新日誌：[CHANGELOG.zh.md](./CHANGELOG.zh.md)。
 

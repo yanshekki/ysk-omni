@@ -4,12 +4,19 @@ Newest first. Every version from 1.0.0 is grouped by category. `README.md` shows
 
 Entries come from git history, tags, and GitHub Releases.
 
-## Unreleased
+## 1.2.0 — 2026-12-21
 
 ### Features
 
-- **YSK.hk architectural Obsidian layout:** Redesigned the Admin console and disabled-admin page to match `ysk.hk` — fixed `66px` top mega-navbar with 5-column slide-down group panels, persistent 5-column hairline grid guides, Obsidian dark default (`#131314` / `#1d1d1d` / `#212020` / `#000000`) with `#e1dfe9` stone light counterpart, solid Cobalt `#2563eb` accents, razor-sharp `0px` geometry, and `.btn-wipe` animated buttons.
+- **YSK.hk architectural Obsidian layout:** Redesigned the Admin console and disabled-admin page to match `ysk.hk` — fixed `66px` top mega-navbar with 5-column slide-down group panels, persistent 5-column hairline grid guides, Obsidian dark default (`#131314` / `#1d1d1d` / `#212020` / `#000000`) with `#e1dfe9` stone light counterpart, solid Cobalt `#2563eb` accents, razor-sharp `0px` geometry, and `.btn-wipe` animated buttons. The disabled-admin page keeps its CSP-compliant external `/admin/disabled.css` and `/admin/disabled.js`.
 - **Tiny media worker CLI and Admin controls:** `ysk-omni media status|start|stop` start `scripts/start-tiny-media-worker.sh` (PM2 app `ysk-omni-media` when the gateway uses PM2). `ysk-omni start` still starts only the gateway. Admin → Media shows listen / our-worker / weights and Start/Stop. Connection refused to the configured media URL is **503** `worker_not_running`, not a generic 500. Missing venv prints the create command (torch is not auto-installed). Foreign holders of the media port are reported, not killed. `TINY_MEDIA_FAKE` is never set. Weights are not downloaded on start.
+
+### Internal/CI
+
+- Bump the package version to 1.2.0, update Admin fixtures, and rebuild the Admin bundle so the footer and menu show v1.2.0.
+
+GitHub Release: https://github.com/yanshekki/ysk-omni/releases/tag/v1.2.0
+Compare: https://github.com/yanshekki/ysk-omni/compare/v1.1.5...v1.2.0
 
 ## 1.1.5 — 2026-12-20
 

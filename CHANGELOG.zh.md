@@ -4,12 +4,19 @@
 
 條目來自 git 歷史、標籤與 GitHub Release。
 
-## 未發佈
+## 1.2.0 — 2026-12-21
 
 ### 新功能
 
-- **ysk.hk 建築風 Obsidian 版面改版：** 將 Admin 管理面板與關閉頁全面改版為與 `ysk.hk` 一致的風格 — 固定頂部 `66px` Mega-Navbar 與 5 欄下拉面板、5 欄 hairline 建築導線、預設 Obsidian 深色（`#131314`／`#1d1d1d`／`#212020`／`#000000`）與 `#e1dfe9` 石灰淺色雙主題、純色 Cobalt `#2563eb` 強調色、`0px` 直角幾何與 `.btn-wipe` 掃色按鈕。
+- **ysk.hk 建築風 Obsidian 版面改版：** 將 Admin 管理面板與關閉頁全面改版為與 `ysk.hk` 一致的風格 — 固定頂部 `66px` Mega-Navbar 與 5 欄下拉面板、5 欄 hairline 建築導線、預設 Obsidian 深色（`#131314`／`#1d1d1d`／`#212020`／`#000000`）與 `#e1dfe9` 石灰淺色雙主題、純色 Cobalt `#2563eb` 強調色、`0px` 直角幾何與 `.btn-wipe` 掃色按鈕。關閉頁維持 CSP 相容的外部 `/admin/disabled.css` 與 `/admin/disabled.js`。
 - **小型媒體 worker 的 CLI 與 Admin 控制：** `ysk-omni media status|start|stop` 啟動 `scripts/start-tiny-media-worker.sh`（閘道若由 PM2 管理則登記 `ysk-omni-media`）。`ysk-omni start` 仍只開閘道。Admin → 媒體庫顯示是否在聽／是否為我們的 worker／權重，以及啟動／停止。連線被拒回 **503** `worker_not_running`，不是泛用 500。缺少 venv 時印出建立指令（不會自動裝 torch）。其他行程佔用媒體埠只會報衝突，不會被殺掉。永不設定 `TINY_MEDIA_FAKE`。啟動時不下載權重。
+
+### 內部／CI
+
+- 將套件版本升至 1.2.0、更新 Admin fixtures，並重建 Admin bundle，讓頁尾與選單顯示 v1.2.0。
+
+GitHub Release：https://github.com/yanshekki/ysk-omni/releases/tag/v1.2.0
+比較：https://github.com/yanshekki/ysk-omni/compare/v1.1.5...v1.2.0
 
 ## 1.1.5 — 2026-12-20
 
