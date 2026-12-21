@@ -37,6 +37,19 @@ curl -sS http://127.0.0.1:3850/v1/models \
   -H "Authorization: Bearer omni_live_…"
 ```
 
+## 螢幕截圖
+
+Admin 面板 v1.2.1 — 英文及繁體中文介面。
+
+| 畫面 | English | 繁體中文 |
+|---|---|---|
+| 登入 | ![管理員登入 — English](screenshots/ysk-omni-v1.2.1-admin-login-en.png) | ![管理員登入 — 繁體中文](screenshots/ysk-omni-v1.2.1-admin-login-zh-Hant.png) |
+| 儀表板 | ![儀表板 — English](screenshots/ysk-omni-v1.2.1-admin-dashboard-en.png) | ![儀表板 — 繁體中文](screenshots/ysk-omni-v1.2.1-admin-dashboard-zh-Hant.png) |
+| 目錄 | ![目錄 — English](screenshots/ysk-omni-v1.2.1-admin-catalog-en.png) | ![目錄 — 繁體中文](screenshots/ysk-omni-v1.2.1-admin-catalog-zh-Hant.png) |
+| 對話 | ![對話 — English](screenshots/ysk-omni-v1.2.1-admin-chat-en.png) | ![對話 — 繁體中文](screenshots/ysk-omni-v1.2.1-admin-chat-zh-Hant.png) |
+| 執行環境 | ![執行環境 — English](screenshots/ysk-omni-v1.2.1-admin-runtimes-en.png) | ![執行環境 — 繁體中文](screenshots/ysk-omni-v1.2.1-admin-runtimes-zh-Hant.png) |
+| API 金鑰 | ![API 金鑰 — English](screenshots/ysk-omni-v1.2.1-admin-keys-en.png) | ![API 金鑰 — 繁體中文](screenshots/ysk-omni-v1.2.1-admin-keys-zh-Hant.png) |
+
 ## 更新日誌
 
 ### 1.2.1 — 2026-12-21
