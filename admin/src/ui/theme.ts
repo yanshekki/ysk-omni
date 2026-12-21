@@ -15,7 +15,7 @@ function readStoredTheme(): ThemeMode {
   } catch {
     /* ignore */
   }
-  return 'system';
+  return 'dark';
 }
 
 export function resolveEffectiveTheme(mode: ThemeMode = currentMode): 'light' | 'dark' {

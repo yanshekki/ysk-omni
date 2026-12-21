@@ -31,7 +31,7 @@ export function renderDonutRingSvg(
   return `
   <svg class="ysk-donut ysk-donut--${tone}" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true">
     <circle class="ysk-donut-track" cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke-width="${stroke}" />
-    <circle class="ysk-donut-fill" cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke-width="${stroke}" stroke-dasharray="${circ}" stroke-dashoffset="${offset}" stroke-linecap="round" transform="rotate(-90 ${size / 2} ${size / 2})" />
+    <circle class="ysk-donut-fill" cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke-width="${stroke}" stroke-dasharray="${circ}" stroke-dashoffset="${offset}" stroke-linecap="butt" transform="rotate(-90 ${size / 2} ${size / 2})" />
   </svg>`;
 }
 
@@ -92,7 +92,7 @@ export function renderHourlyAreaChartSvg(
     .filter((p) => p.err > 0)
     .map(
       (p) =>
-        `<rect class="ysk-chart-err-bar" x="${(p.x - 3).toFixed(1)}" y="${(padT + plotH - p.errH).toFixed(1)}" width="6" height="${Math.max(2, p.errH)}" rx="2"><title>${esc(p.hour)} · Errors: ${p.err}</title></rect>`,
+        `<rect class="ysk-chart-err-bar" x="${(p.x - 3).toFixed(1)}" y="${(padT + plotH - p.errH).toFixed(1)}" width="6" height="${Math.max(2, p.errH)}" rx="0"><title>${esc(p.hour)} · Errors: ${p.err}</title></rect>`,
     )
     .join('');
 
@@ -108,17 +108,17 @@ export function renderHourlyAreaChartSvg(
     <svg class="ysk-area-chart" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" role="img" aria-label="24h traffic trend">
       <defs>
         <linearGradient id="yskAreaGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="var(--brand-blue)" stop-opacity="0.32" />
-          <stop offset="100%" stop-color="var(--brand-green)" stop-opacity="0.01" />
+          <stop offset="0%" stop-color="var(--cobalt)" stop-opacity="0.32" />
+          <stop offset="100%" stop-color="var(--cobalt)" stop-opacity="0.02" />
         </linearGradient>
         <linearGradient id="yskLineGrad" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stop-color="var(--brand-blue)" />
-          <stop offset="100%" stop-color="var(--brand-green)" />
+          <stop offset="0%" stop-color="var(--cobalt)" />
+          <stop offset="100%" stop-color="var(--cobalt-bright)" />
         </linearGradient>
       </defs>
       ${gridLines}
       <path d="${areaPath}" fill="url(#yskAreaGrad)" />
-      <path d="${linePath}" fill="none" stroke="url(#yskLineGrad)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="${linePath}" fill="none" stroke="url(#yskLineGrad)" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" />
       ${errBars}
       ${dots}
       ${xTicks}

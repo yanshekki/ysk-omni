@@ -1042,13 +1042,40 @@ function openMediaPreviewLightbox(meta, blob) {
   }
 }
 
-function poweredByFooter() {
+const WIPE_ARROW_SVG =
+  '<span class="btn-wipe__arrow" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2.5 8H13.5M13.5 8L9 3.5M13.5 8L9 12.5" stroke="currentColor" stroke-width="1.75" stroke-linecap="square"></path></svg></span>';
+
+const ARCH_GRID_GUIDES_HTML = `
+  <div class="arch-grid-guides" aria-hidden="true">
+    <div class="arch-grid-guides__inner">
+      <div class="arch-grid-guides__col"></div>
+      <div class="arch-grid-guides__col"></div>
+      <div class="arch-grid-guides__col"></div>
+      <div class="arch-grid-guides__col"></div>
+      <div class="arch-grid-guides__col"></div>
+    </div>
+  </div>`;
+
+function poweredByFooter(opts) {
+  const showNav = !opts || opts.showNav !== false;
+  const linksHtml = showNav
+    ? `<div class="site-footer-links">${FOOTER_NAV_ITEMS.map(
+        (item) =>
+          `<button type="button" class="site-footer-link ${state.page === item.id ? 'active' : ''}" data-nav="${item.id}">${escapeHtml(tr(item.labelKey, item.id))}</button>`,
+      ).join('')}</div>`
+    : '';
   return `
   <footer class="site-footer">
-    <a class="powered-by" href="https://ysk.hk/" target="_blank" rel="noopener noreferrer">
-      <img src="/admin/assets/logo.svg" alt="" width="22" height="22" />
-      <span>${escapeHtml(t('common.powered'))} <strong>YSK Limited</strong></span>
-    </a>
+    <div class="arch-shell site-footer-inner">
+      <a class="powered-by" href="https://ysk.hk/" target="_blank" rel="noopener noreferrer">
+        <img src="/admin/assets/logo.svg" alt="" width="22" height="22" />
+        <span>${escapeHtml(t('common.powered'))} <strong>YSK Limited</strong></span>
+      </a>
+      ${linksHtml}
+      <div class="site-footer-meta">
+        <div class="sidebar-version" title="YSK Omni">${escapeHtml(tf('common.appVersion', { v: APP_VERSION }))}</div>
+      </div>
+    </div>
   </footer>`;
 }
 
@@ -1137,18 +1164,91 @@ function syncGlobalTelemetryDom() {
   });
 }
 
+let activeMegaGroup = '';
+let shellEscBound = false;
+
+function closeMega() {
+  activeMegaGroup = '';
+  document.querySelectorAll('[data-mega-trigger]').forEach((b) => {
+    b.setAttribute('aria-expanded', 'false');
+  });
+  document.querySelectorAll('[data-mega-panel]').forEach((p) => {
+    p.hidden = true;
+  });
+  const bd = document.getElementById('mega-backdrop');
+  if (bd) bd.hidden = true;
+}
+
+function toggleMega(groupId) {
+  if (!groupId || activeMegaGroup === groupId) {
+    closeMega();
+    return;
+  }
+  activeMegaGroup = groupId;
+  document.querySelectorAll('[data-mega-trigger]').forEach((b) => {
+    b.setAttribute('aria-expanded', b.dataset.megaTrigger === groupId ? 'true' : 'false');
+  });
+  document.querySelectorAll('[data-mega-panel]').forEach((p) => {
+    p.hidden = p.dataset.megaPanel !== groupId;
+  });
+  const bd = document.getElementById('mega-backdrop');
+  if (bd) bd.hidden = false;
+}
+
+function pageGroupId(page = state.page) {
+  for (const g of NAV_GROUPS) {
+    if (g.items.some((i) => i.id === page)) return g.id;
+  }
+  return '';
+}
+
+function navItemLabel(item) {
+  return item.id === 'runtimes' && t(item.labelKey) === item.labelKey
+    ? 'Runtimes'
+    : tr(item.labelKey, item.id);
+}
+
 function shell(content) {
-  const groupsHtml = NAV_GROUPS.map((g) => {
+  const curGroup = pageGroupId();
+  const megaTriggersHtml = NAV_GROUPS.map((g) => {
     const gLabel = tr(g.labelKey, g.fallback);
-    const items = g.items
+    const isCur = curGroup === g.id ? 'is-current' : '';
+    return `<button type="button" class="ysk-mega-trigger ${isCur}" data-mega-trigger="${g.id}" aria-expanded="false" aria-controls="mega-panel-${g.id}"><span>${escapeHtml(gLabel)}</span><span class="ysk-mega-caret" aria-hidden="true">▾</span></button>`;
+  }).join('');
+
+  const megaPanelsHtml = NAV_GROUPS.map((g, gi) => {
+    const gLabel = tr(g.labelKey, g.fallback);
+    const gNum = String(gi + 1).padStart(2, '0');
+    const gEnd = String(g.items.length).padStart(2, '0');
+    const cardsHtml = g.items
       .map((item) => {
-        const lbl =
-          item.id === 'runtimes' && t(item.labelKey) === item.labelKey
-            ? 'Runtimes'
-            : tr(item.labelKey, item.id);
-        return nav(item.id, lbl);
+        const lbl = navItemLabel(item);
+        return `<button type="button" class="ysk-mega-card ${state.page === item.id ? 'active' : ''}" data-nav="${item.id}"><span class="ysk-mega-card-left">${navIcon(item.id)}<span class="ysk-mega-card-label">${escapeHtml(lbl)}</span></span><span class="ysk-mega-card-arrow" aria-hidden="true">→</span></button>`;
       })
       .join('');
+    const footQuickHtml = FOOTER_NAV_ITEMS.map(
+      (item) =>
+        `<button type="button" class="ysk-mega-foot-link ${state.page === item.id ? 'active' : ''}" data-nav="${item.id}">${navIcon(item.id)}<span>${escapeHtml(tr(item.labelKey, item.id))}</span></button>`,
+    ).join('');
+    return `
+      <div class="ysk-mega-panel" id="mega-panel-${g.id}" data-mega-panel="${g.id}" hidden>
+        <div class="arch-shell">
+          <div class="ysk-mega-head">
+            <span class="ysk-kicker">${gNum} // ${escapeHtml(gLabel)}</span>
+            <span class="ysk-mega-index">01 — ${gEnd}</span>
+          </div>
+          <div class="ysk-mega-grid">${cardsHtml}</div>
+          <div class="ysk-mega-foot">
+            <div class="ysk-mega-foot-links">${footQuickHtml}</div>
+            <span class="ysk-mega-index">${escapeHtml(tf('common.appVersion', { v: APP_VERSION }))}</span>
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+
+  const groupsHtml = NAV_GROUPS.map((g) => {
+    const gLabel = tr(g.labelKey, g.fallback);
+    const items = g.items.map((item) => nav(item.id, navItemLabel(item))).join('');
     return `
       <div class="nav-group">
         <div class="nav-group-label">${escapeHtml(gLabel)}</div>
@@ -1168,60 +1268,73 @@ function shell(content) {
   });
 
   return `
-  <div class="app-shell">
-    <header class="mobile-bar">
-      <button type="button" class="icon-btn" id="nav-open" aria-label="${escapeHtml(t('shell.menu'))}">${ICONS.menu}</button>
-      <div class="mobile-title" id="shell-mobile-title">${escapeHtml(pageTitle())}</div>
-      ${themeHtml}
-      ${langSwitchHtml()}
-      <button type="button" class="btn ghost sm" id="btn-logout-mobile">${escapeHtml(t('logout'))}</button>
+  ${ARCH_GRID_GUIDES_HTML}
+  <div class="app-shell ysk-shell">
+    <header class="ysk-navbar" id="site-navbar">
+      <div class="arch-shell ysk-navbar-row">
+        <button type="button" class="ysk-brand" data-nav="dashboard" title="${escapeHtml(t('nav.dashboard'))}">
+          <img src="/admin/assets/logo.svg" alt="YSK" width="32" height="32" />
+          <span class="ysk-brand-wordmark">YSK<span class="ysk-brand-accent">.OMNI</span></span>
+        </button>
+        <nav class="ysk-nav-links" aria-label="Primary">
+          ${megaTriggersHtml}
+        </nav>
+        <div class="ysk-nav-actions">
+          <button type="button" class="cmdk-trigger" id="btn-cmdk" title="⌘K / Ctrl+K">
+            ${ICONS.search}
+            <span>${escapeHtml(tr('shell.quickJump', 'Quick Jump'))}</span>
+            <kbd class="ysk-kbd">⌘K</kbd>
+          </button>
+          ${themeHtml}
+          ${langSwitchHtml()}
+          <button type="button" class="ysk-nav-logout" id="btn-logout">${escapeHtml(t('logout'))}</button>
+          <button type="button" class="ysk-mobile-toggle" id="nav-open" aria-label="${escapeHtml(t('shell.menu'))}">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3 5.5H17M3 10H17M3 14.5H17" stroke="currentColor" stroke-width="1.6"></path></svg>
+          </button>
+        </div>
+      </div>
+      ${megaPanelsHtml}
     </header>
+    <button type="button" class="ysk-mega-backdrop" id="mega-backdrop" hidden aria-label="${escapeHtml(t('shell.closeMenu'))}"></button>
+    <div class="ysk-subbar">
+      <div class="arch-shell ysk-subbar-inner">
+        <div class="global-header-left">
+          <span class="gh-crumb-group" id="gh-crumb-group">${escapeHtml(pageGroupTitle())}</span>
+          <span class="gh-crumb-sep" aria-hidden="true">/</span>
+          <span class="gh-crumb-page" id="gh-crumb-page">${escapeHtml(pageTitle())}</span>
+        </div>
+        <div id="global-telemetry-host">${telemetryStripHtml()}</div>
+      </div>
+    </div>
     <div class="layout">
       <button type="button" class="sidebar-backdrop" id="nav-backdrop" aria-label="${escapeHtml(t('shell.closeMenu'))}"></button>
-      <aside class="sidebar" id="sidebar">
-        <div class="brand">
-          <img class="brand-logo" src="/admin/assets/logo.svg" alt="YSK" width="40" height="40" />
-          <div class="brand-text">
-            <strong>${escapeHtml(t('brand'))}</strong>
-            <small>${escapeHtml(t('brandSub'))}</small>
+      <aside class="sidebar ysk-mobile-drawer" id="sidebar" aria-label="Mobile menu">
+        <div class="ysk-drawer-head">
+          <div class="ysk-brand">
+            <img src="/admin/assets/logo.svg" alt="YSK" width="28" height="28" />
+            <span class="ysk-brand-wordmark">YSK<span class="ysk-brand-accent">.OMNI</span></span>
           </div>
+          <button type="button" class="icon-btn" id="nav-close" aria-label="${escapeHtml(t('shell.closeMenu'))}">${ICONS.close}</button>
         </div>
-        <nav class="nav-scroll" id="sidebar-nav-scroll" aria-label="Primary">
+        <div class="ysk-drawer-controls">
+          <button type="button" class="cmdk-trigger" id="btn-cmdk-mobile" style="flex:1;justify-content:center">${ICONS.search}<span>${escapeHtml(tr('shell.quickJump', 'Quick Jump'))}</span></button>
+        </div>
+        <nav class="nav-scroll" id="sidebar-nav-scroll" aria-label="Primary mobile">
           ${groupsHtml}
         </nav>
         <div class="sidebar-foot">
           <div class="sidebar-foot-links">${footLinksHtml}</div>
-          <div class="sidebar-foot-meta">
-            <div class="sidebar-version" title="YSK Omni">${escapeHtml(tf('common.appVersion', { v: APP_VERSION }))}</div>
-          </div>
-          <button class="btn secondary sm logout-btn" id="btn-logout">${escapeHtml(t('logout'))}</button>
+          <button type="button" class="btn secondary sm logout-btn" id="btn-logout-mobile">${escapeHtml(t('logout'))}</button>
         </div>
       </aside>
       <div class="main-col">
-        <header class="global-header">
-          <div class="global-header-left">
-            <span class="gh-crumb-group" id="gh-crumb-group">${escapeHtml(pageGroupTitle())}</span>
-            <span class="gh-crumb-sep" aria-hidden="true">/</span>
-            <span class="gh-crumb-page" id="gh-crumb-page">${escapeHtml(pageTitle())}</span>
-          </div>
-          <div class="global-header-right">
-            <div id="global-telemetry-host">${telemetryStripHtml()}</div>
-            <button type="button" class="cmdk-trigger" id="btn-cmdk" title="⌘K / Ctrl+K">
-              ${ICONS.search}
-              <span>${escapeHtml(tr('shell.quickJump', 'Quick Jump'))}</span>
-              <kbd class="ysk-kbd">⌘K</kbd>
-            </button>
-            ${themeHtml}
-            ${langSwitchHtml()}
-          </div>
-        </header>
         <main class="main" id="main-view">
           <div id="flash-error" class="error-box" ${state.error ? '' : 'hidden'}>${escapeHtml(state.error)}</div>
           <div id="page-slot">${content}</div>
         </main>
       </div>
     </div>
-    ${poweredByFooter()}
+    ${poweredByFooter({ showNav: true })}
   </div>
   ${state.modal || ''}
   `;
@@ -1232,24 +1345,62 @@ function nav(id, label) {
 }
 
 function bindShellChrome() {
-  const sidebar = document.getElementById('sidebar');
-  sidebar?.querySelectorAll('[data-nav]').forEach((b) => {
-    b.onclick = () => {
-      closeNav();
-      setPage(b.dataset.nav);
+  const bindNavContainer = (root) => {
+    root?.querySelectorAll('[data-nav]').forEach((b) => {
+      b.onclick = () => {
+        closeMega();
+        closeNav();
+        setPage(b.dataset.nav);
+      };
+    });
+  };
+  bindNavContainer(document.getElementById('site-navbar'));
+  bindNavContainer(document.getElementById('sidebar'));
+  bindNavContainer(document.querySelector('.site-footer'));
+
+  document.querySelectorAll('[data-mega-trigger]').forEach((btn) => {
+    btn.onclick = (ev) => {
+      ev.stopPropagation();
+      toggleMega(btn.dataset.megaTrigger);
     };
   });
-  const logoutHandler = () => logout(true);
+  document.getElementById('mega-backdrop')?.addEventListener('click', closeMega);
+
+  if (!shellEscBound) {
+    shellEscBound = true;
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeMega();
+        closeNav();
+      }
+    });
+  }
+
+  const logoutHandler = () => {
+    closeMega();
+    closeNav();
+    logout(true);
+  };
   document.getElementById('btn-logout')?.addEventListener('click', logoutHandler);
   document.getElementById('btn-logout-mobile')?.addEventListener('click', logoutHandler);
-  document.getElementById('nav-open')?.addEventListener('click', openNav);
+  document.getElementById('nav-open')?.addEventListener('click', () => {
+    closeMega();
+    openNav();
+  });
+  document.getElementById('nav-close')?.addEventListener('click', closeNav);
   document.getElementById('nav-backdrop')?.addEventListener('click', closeNav);
   document.getElementById('btn-cmdk')?.addEventListener('click', () => {
+    closeMega();
+    openCommandPalette();
+  });
+  document.getElementById('btn-cmdk-mobile')?.addEventListener('click', () => {
+    closeNav();
     openCommandPalette();
   });
   bindThemeSwitch(document);
   bindLangSwitch(() => {
     shellRenderedLocale = '';
+    closeMega();
     render().catch(onErr);
   });
   initCommandPalette({
@@ -1272,7 +1423,11 @@ function bindShellChrome() {
             label: tr(it.labelKey, it.id),
           })),
         ],
-        onNavigate: (id) => setPage(id),
+        onNavigate: (id) => {
+          closeMega();
+          closeNav();
+          setPage(id);
+        },
         t,
         onCopyUrl: async () => {
           const url = `${resolveGatewayBaseUrl()}/v1`;
@@ -1293,16 +1448,24 @@ function mountShell(content) {
   if (!existingShell || !slot || shellRenderedLocale !== curLocale) {
     app.innerHTML = shell(content);
     shellRenderedLocale = curLocale;
+    activeMegaGroup = '';
     bindShellChrome();
     return;
   }
 
-  // Persistent shell update — zero sidebar teardown or scroll jump!
-  document.querySelectorAll('#sidebar [data-nav]').forEach((b) => {
-    b.classList.toggle('active', b.dataset.nav === state.page);
+  // Persistent shell update — zero navbar teardown or scroll jump!
+  closeMega();
+  const curGroup = pageGroupId();
+  document.querySelectorAll('#site-navbar [data-mega-trigger]').forEach((b) => {
+    b.classList.toggle('is-current', b.dataset.megaTrigger === curGroup);
   });
-  const mobTitle = document.getElementById('shell-mobile-title');
-  if (mobTitle) mobTitle.textContent = pageTitle();
+  document
+    .querySelectorAll('#site-navbar [data-nav], #sidebar [data-nav], .site-footer [data-nav]')
+    .forEach((b) => {
+      if (!b.classList.contains('ysk-brand')) {
+        b.classList.toggle('active', b.dataset.nav === state.page);
+      }
+    });
   const gCrumb = document.getElementById('gh-crumb-group');
   if (gCrumb) gCrumb.textContent = pageGroupTitle();
   const pCrumb = document.getElementById('gh-crumb-page');
@@ -1617,13 +1780,17 @@ async function renderLogin() {
   const cmd = 'ysk-omni admin otp';
   document.getElementById('app').innerHTML = `
     <div class="login-wrap">
+      ${ARCH_GRID_GUIDES_HTML}
       <div class="login-stage">
         <div class="login-card">
           <div class="login-brand">
-            <img src="/admin/assets/logo.svg" alt="YSK" width="48" height="48" />
-            <h1 class="brand-title">${escapeHtml(t('loginTitle'))}</h1>
+            <span class="ysk-kicker">YSK LIMITED · LOCAL AI GATEWAY</span>
+            <div class="login-brand-row">
+              <img src="/admin/assets/logo.svg" alt="YSK" width="42" height="42" />
+              <h1 class="brand-title">${escapeHtml(t('loginTitle'))}</h1>
+            </div>
           </div>
-          <div style="display:flex;align-items:center;gap:8px;justify-content:center;margin:14px 0 20px;flex-wrap:wrap">
+          <div style="display:flex;align-items:center;gap:8px;justify-content:space-between;margin:14px 0 20px;flex-wrap:wrap">
             ${themeSwitchHtml({
               light: tr('shell.themeLight', 'Light'),
               dark: tr('shell.themeDark', 'Dark'),
@@ -1635,7 +1802,7 @@ async function renderLogin() {
           <div id="flash-error" class="error-box" ${state.error ? '' : 'hidden'}>${escapeHtml(state.error)}</div>
           <label for="login-key">${escapeHtml(t('loginOtpLabel'))}</label>
           <input id="login-key" type="text" inputmode="text" autocomplete="one-time-code" placeholder="ABCD-EFGH" autofocus spellcheck="false" />
-          <button class="btn" id="btn-login">${escapeHtml(t('loginBtn'))}</button>
+          <button type="button" class="btn-wipe btn-wipe--primary" style="width:100%" id="btn-login"><span>${escapeHtml(t('loginBtn'))}</span>${WIPE_ARROW_SVG}</button>
         </div>
         <p class="login-cmd-hint">${escapeHtml(t('loginOtpHint'))}</p>
         <div class="login-cmd">
@@ -1644,7 +1811,7 @@ async function renderLogin() {
         </div>
         <p class="login-cmd-hint">${escapeHtml(t('loginOtpExpiry'))}</p>
       </div>
-      ${poweredByFooter()}
+      ${poweredByFooter({ showNav: false })}
     </div>
   `;
   shellRenderedLocale = '';
@@ -1993,7 +2160,7 @@ async function renderDashboard() {
       <div class="launchpad-steps">
         <div class="launchpad-step ${hasRt ? 'is-done' : ''}">
           <div class="launchpad-step-top">
-            <span class="launchpad-step-num">STEP 1</span>
+            <span class="launchpad-step-num">STEP 01</span>
             <span class="badge ${hasRt ? 'success' : 'warn'}">${escapeHtml(hasRt ? t('dash.ready') : tr('dash.stepInstall', 'Check Runtime'))}</span>
           </div>
           <strong>${escapeHtml(tr('dash.step1Title', 'Local Inference Runtime'))}</strong>
@@ -2002,7 +2169,7 @@ async function renderDashboard() {
         </div>
         <div class="launchpad-step ${loadedList.length > 0 ? 'is-done' : ''}">
           <div class="launchpad-step-top">
-            <span class="launchpad-step-num">STEP 2</span>
+            <span class="launchpad-step-num">STEP 02</span>
             <span class="badge info">${escapeHtml(t('nav.catalog'))}</span>
           </div>
           <strong>${escapeHtml(tr('dash.step2Title', 'Pull & Load Starter Model'))}</strong>
@@ -2011,7 +2178,7 @@ async function renderDashboard() {
         </div>
         <div class="launchpad-step ${(tot.totalKeys || 0) > 0 ? 'is-done' : ''}">
           <div class="launchpad-step-top">
-            <span class="launchpad-step-num">STEP 3</span>
+            <span class="launchpad-step-num">STEP 03</span>
             <span class="badge safe">${escapeHtml(t('nav.chat'))}</span>
           </div>
           <strong>${escapeHtml(tr('dash.step3Title', 'Test Studio & Connect SDK'))}</strong>
@@ -2034,13 +2201,14 @@ async function renderDashboard() {
   mountShell(`
     <div class="dash-hero">
       <div class="dash-hero-text">
+        <span class="ysk-kicker">01 // GATEWAY OVERVIEW</span>
         <h2>${escapeHtml(t('dash.title'))}</h2>
         <p class="muted">${escapeHtml(t('dash.subtitle'))}</p>
       </div>
       <div class="dash-hero-meta">
         <span class="muted">${escapeHtml(t('dash.updated'))}: ${escapeHtml(genAt)}</span>
-        <button type="button" class="btn secondary sm" id="dash-connect-btn">${ICONS.code} ${escapeHtml(tr('keys.quickConnectBtn', 'Quick Connect'))}</button>
-        <button type="button" class="btn secondary sm" id="dash-refresh">${escapeHtml(t('dash.refresh'))}</button>
+        <button type="button" class="btn-wipe btn-wipe--secondary sm" id="dash-connect-btn"><span>${ICONS.code} ${escapeHtml(tr('keys.quickConnectBtn', 'Quick Connect'))}</span>${WIPE_ARROW_SVG}</button>
+        <button type="button" class="btn-wipe btn-wipe--primary sm" id="dash-refresh"><span>${escapeHtml(t('dash.refresh'))}</span>${WIPE_ARROW_SVG}</button>
       </div>
     </div>
 
