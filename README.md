@@ -10,7 +10,7 @@ Language: [中文](README.zh.md) · English
 | **Website** | [https://ysk.hk/](https://ysk.hk/) |
 | **Product** | [https://ysk.hk/products/ysk-omni](https://ysk.hk/products/ysk-omni) |
 | **Contact** | [email@ysk.hk](mailto:email@ysk.hk) |
-| **Version** | 1.2.1 |
+| **Version** | 1.2.2 |
 | **License** | MIT |
 | **CLI** | `ysk-omni` · alias `ysko` |
 | **Default port** | **3850** |
@@ -39,6 +39,22 @@ curl -sS http://127.0.0.1:3850/v1/models \
 
 ## Changelog
 
+### 1.2.2 — 2026-12-27
+
+### Security
+
+- Re-checked production Node builds as of 2026-12-27: **22.24.0**, **24.24.0**, and **26.15.1** remain current. Package `engines` stay `>=20`. CI stays on Node 24.
+- npm audit remains 12 findings (5 moderate, 4 high, 3 critical). zod 4, Prisma 7/8 (`deepmerge-ts`), happy-dom 21, vitest 4/5 (`tinypool` / `@vitest/mocker`), glob 14/15, and a minimatch 11 override are held as breaking majors. Lockfile does not include the malicious `express-helmet` or `dynamoveto` packages.
+
+### Dependency upgrades
+
+- `typescript-eslint` 8.76.0 → 8.77.0. helmet 9, Prisma 7/8, vitest 4/5, zod 4, eslint 10, express 5, and other majors are held.
+
+### Internal/CI
+
+- Bump the package version to 1.2.2, update Admin fixtures, and rebuild the Admin bundle so the footer and menu show v1.2.2.
+- Runtime docs: llama.cpp v1.2.0, vLLM **0.36.0**, mlx-lm 0.32.2, Ollama **v0.40.26**. Omni spawn flags unchanged.
+
 ### 1.2.1 — 2026-12-21
 
 ### Fixes
@@ -59,22 +75,6 @@ curl -sS http://127.0.0.1:3850/v1/models \
 ### Internal/CI
 
 - Bump the package version to 1.2.0, update Admin fixtures, and rebuild the Admin bundle so the footer and menu show v1.2.0.
-
-### 1.1.5 — 2026-12-20
-
-### Security
-
-- **Vision SSRF (F-08):** Hex IPv4-compatible addresses such as `::7f00:1` (WHATWG/Node form of `[::127.0.0.1]`) unwrap to IPv4 and are blocked when they map to loopback, private, link-local, or metadata space. Expanded forms (`0:0:0:0:0:0:7f00:1`) and other compatible encodings of private space are blocked too. Public IPv4-compatible such as `::808:808` stays allowed.
-- Production hosts on Node 26 should run **26.15.1** (2026-12-17: CVE-2026-143945). 22.24.0 and 24.24.0 are unchanged and not affected. Package `engines` stay `>=20`. CI stays on Node 24.
-- Override transitive `semver` **7.8.5 → 7.8.6** (GHSA-rfgr-cjwv-66j6). Prisma 7/8 are held.
-
-### Dependency upgrades
-
-- `typescript-eslint` 8.75.0 → 8.76.0. `semver` override 7.8.5 → 7.8.6. helmet 9, Prisma 7/8, vitest 4/5, zod 4, and other majors are held.
-
-### Internal/CI
-
-- Bump the package version to 1.1.5, update Admin fixtures, and rebuild the Admin bundle so the sidebar shows v1.1.5.
 
 Full changelog: [CHANGELOG.md](./CHANGELOG.md).
 

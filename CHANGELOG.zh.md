@@ -4,6 +4,37 @@
 
 條目來自 git 歷史、標籤與 GitHub Release。
 
+## 1.2.2 — 2026-12-27
+
+### 保安
+
+- 截至 2026-12-27 再核對生產 Node 版本：**22.24.0**、**24.24.0** 與 **26.15.1** 仍是現行版本（2026-12-09：CVE-2026-143941／CVE-2026-143942／CVE-2026-143943／CVE-2026-143948 影響 22／24／26；2026-12-17：CVE-2026-143945 僅 26.x 的 `JSON.parse` 記憶體損毀／遠端執行，26.15.1 已修）。套件 `engines` 維持 `>=20`。CI 仍用 Node 24。
+- npm audit 仍有 **12** 項（5 中、4 高、3 危急）。沒有可安全採用的主版本內修補：
+  - **zod** GHSA-mrhx-c7xc-m3w5（高：過大 constrained collection 記憶體耗盡；4.6.6+ 已修）。直接依賴是 zod 3.x；zod 4 是破壞性主版本。暫不升級。
+  - **deepmerge-ts** GHSA-ggr8-5vv4-36mx（高：遞迴物件合併堆疊耗盡；只在 8.x 修）。來自 `prisma@6.19.3` → `@prisma/config`。Prisma 7／8 暫不升級。暫不覆寫。
+  - **happy-dom** 危急 VM context 逃逸遠端執行及同批（GHSA-37j7-fg3j-429f 等）。只用於 Admin DOM 測試。修補是 happy-dom 21。暫不升級。
+  - **tinypool** 危急原型污染遠端執行（GHSA-5gmw-xhrv-c9v3／GHSA-85c8-ppgw-ccpr）。來自 vitest 3。修補是 vitest 5。暫不升級。
+  - **vitest／@vitest/mocker** 中：路徑遍歷與 mock 注入（GHSA-82fw-gwwq-j7x9／GHSA-qxg6-89mg-rqv8）。修補是 vitest 4.1.12／5。暫不升級。
+  - **glob** GHSA-3g3m-2fjr-6pw4（中：AbortSignal 取消可繞過）。glob 10.5.0 已是 10.x 最新；修補在 glob 14／15。暫不覆寫。
+  - **minimatch** GHSA-g3hv-75wg-m249／GHSA-c859-jr93-m5j4（中）。glob 10 釘 minimatch 9.0.9；改釘 11.x 對該樹是主版本。暫不覆寫。
+- 惡意套件檢查：lockfile 沒有 `express-helmet`（GHSA-w7c4-444m-w3r7）或 `dynamoveto`（GHSA-c868-r8q9-g695）。直接依賴是 `helmet` 8.3.1。
+- 2026 年 12 月 GitHub Actions／預覽建置竊密活動（`massimotest2028`／`nespresso2020`）針對 `pull_request_target`、`workflow_run` 取出 fork head，以及 Vercel／Netlify 預覽密鑰。本倉庫 CI 是 `push`＋`pull_request`，沒有 registry token。發佈仍只用 OIDC。倉庫沒有 Dockerfile。
+
+### 依賴升級
+
+- `typescript-eslint` 8.76.0 → 8.77.0，連同對應的 `@typescript-eslint/*`（可選規則 `no-unused-destructure-type-properties`／`no-unsafe-operand`；parser 檔案級 JSX pragma 註解；typescript-estree 對作為賦值目標的 instantiation expression 報錯）。本倉庫使用 `tseslint.configs.recommended`（非 type-checked）。不採用 canary 8.77.1-alpha.*。
+- 其餘直接依賴在 lockfile 已是主版本內的最新版，沒有改動。
+
+### 內部／CI
+
+- 將套件版本升至 1.2.2、更新 Admin fixtures，並重建 Admin bundle，讓頁尾與選單顯示 v1.2.2。
+- 維運文件（英文與中文）於 2026-12-27 再核對 Node 現行版本：22.24.0、24.24.0 與 26.15.1。`engines` 與 CI 的 Node 24 不變。
+- 執行環境文件（英文與中文）：llama.cpp 最新穩定版仍是 v1.2.0（2026-12-16；夜間版至 b13726）。vLLM 最新穩定版改為 **0.36.0**（2026-12-25）。Omni 仍用 `vllm serve`；`python -m vllm.entrypoints.openai.api_server` 在 v0.37.0 前仍是已棄用 shim。mlx-lm 仍是 0.32.2。Ollama **v0.40.26**。Omni 啟動旗標、探活與 Ollama `/v1/chat/completions` 轉發不變。
+- GitHub Actions 仍用浮動主版本 `actions/checkout@v7`、`actions/setup-node@v7`、`softprops/action-gh-release@v3`（最新 7.0.1／7.2.0／**3.1.1**）。不改成 SHA pin。發佈仍只用 OIDC。
+
+GitHub Release：https://github.com/yanshekki/ysk-omni/releases/tag/v1.2.2
+比較：https://github.com/yanshekki/ysk-omni/compare/v1.2.1...v1.2.2
+
 ## 1.2.1 — 2026-12-21
 
 ### 修正
