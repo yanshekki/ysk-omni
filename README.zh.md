@@ -10,7 +10,7 @@ Language: [English](README.md) · 中文
 | **網站** | [https://ysk.hk/](https://ysk.hk/) |
 | **產品** | [https://ysk.hk/products/ysk-omni](https://ysk.hk/products/ysk-omni) |
 | **聯絡** | [email@ysk.hk](mailto:email@ysk.hk) |
-| **版本** | 1.2.1 |
+| **版本** | 1.2.2 |
 | **授權** | MIT |
 | **CLI** | `ysk-omni` · 短名 `ysko` |
 | **預設連接埠** | **3850** |
@@ -39,6 +39,22 @@ curl -sS http://127.0.0.1:3850/v1/models \
 
 ## 更新日誌
 
+### 1.2.2 — 2026-12-27
+
+### 保安
+
+- 截至 2026-12-27 再核對生產 Node 版本：**22.24.0**、**24.24.0** 與 **26.15.1** 仍是現行版本。套件 `engines` 維持 `>=20`。CI 仍用 Node 24。
+- npm audit 仍有 12 項（5 中、4 高、3 危急）。zod 4、Prisma 7／8（`deepmerge-ts`）、happy-dom 21、vitest 4／5（`tinypool`／`@vitest/mocker`）、glob 14／15 與 minimatch 11 覆寫因破壞性主版本暫不升級。lockfile 沒有惡意套件 `express-helmet` 或 `dynamoveto`。
+
+### 依賴升級
+
+- `typescript-eslint` 8.76.0 → 8.77.0。helmet 9、Prisma 7／8、vitest 4／5、zod 4、eslint 10、express 5 及其他主版本暫不升級。
+
+### 內部／CI
+
+- 將套件版本升至 1.2.2、更新 Admin fixtures，並重建 Admin bundle，讓頁尾與選單顯示 v1.2.2。
+- 執行環境文件：llama.cpp v1.2.0、vLLM **0.36.0**、mlx-lm 0.32.2、Ollama **v0.40.26**。Omni 啟動旗標不變。
+
 ### 1.2.1 — 2026-12-21
 
 ### 修正
@@ -59,22 +75,6 @@ curl -sS http://127.0.0.1:3850/v1/models \
 ### 內部／CI
 
 - 將套件版本升至 1.2.0、更新 Admin fixtures，並重建 Admin bundle，讓頁尾與選單顯示 v1.2.0。
-
-### 1.1.5 — 2026-12-20
-
-### 保安
-
-- **Vision SSRF（F-08）：** 十六進位 IPv4-compatible 位址（例如 `::7f00:1`，WHATWG／Node 對 `[::127.0.0.1]` 的寫法）會還原成 IPv4，對應 loopback／私網／link-local／metadata 時會擋。展開寫法（`0:0:0:0:0:0:7f00:1`）及其他私網 compatible 編碼也會擋。公網 IPv4-compatible（例如 `::808:808`）仍准。
-- 使用 Node 26 的生產主機應升到 **26.15.1**（2026-12-17：CVE-2026-143945）。22.24.0 與 24.24.0 不變且不受影響。套件 `engines` 維持 `>=20`。CI 仍用 Node 24。
-- 以 `overrides` 釘死傳遞依賴 `semver` **7.8.5 → 7.8.6**（GHSA-rfgr-cjwv-66j6）。Prisma 7／8 暫不升級。
-
-### 依賴升級
-
-- `typescript-eslint` 8.75.0 → 8.76.0。`semver` override 7.8.5 → 7.8.6。helmet 9、Prisma 7／8、vitest 4／5、zod 4 及其他主版本暫不升級。
-
-### 內部／CI
-
-- 將套件版本升至 1.1.5、更新 Admin fixtures，並重建 Admin bundle，讓側欄顯示 v1.1.5。
 
 完整更新日誌：[CHANGELOG.zh.md](./CHANGELOG.zh.md)。
 

@@ -45,7 +45,7 @@
 | `OMNI_MLX_SERVER` | `mlx_lm.server` 路徑覆寫（Apple Silicon） |
 | `OMNI_OLLAMA_URL` | Ollama 基底網址（預設 `http://127.0.0.1:11434`） |
 | `OMNI_VLLM` | vLLM 二進位或 Python 直譯器 |
-| `OMNI_VLLM_MODULE` | `1`＝`python -m vllm.entrypoints.openai.api_server`（vLLM 0.35.0 起已棄用，0.37.0 移除）。預設用 `vllm serve` |
+| `OMNI_VLLM_MODULE` | `1`＝`python -m vllm.entrypoints.openai.api_server`（vLLM 0.35.0 起已棄用，0.36.0 仍是 shim，0.37.0 移除）。預設用 `vllm serve` |
 | `OMNI_EMBEDDINGS_URL` | 可選獨立 OpenAI 形狀 `/v1/embeddings` worker |
 | `OMNI_IMAGE_URL`／`OMNI_TTS_URL`／`OMNI_STT_URL`／`OMNI_VIDEO_URL` | OpenAI 形狀媒體 worker |
 | `OMNI_MAX_CONCURRENT` | 進行中的對話工作（亦種子佇列併發） |

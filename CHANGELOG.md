@@ -4,6 +4,37 @@ Newest first. Every version from 1.0.0 is grouped by category. `README.md` shows
 
 Entries come from git history, tags, and GitHub Releases.
 
+## 1.2.2 — 2026-12-27
+
+### Security
+
+- Re-checked production Node builds as of 2026-12-27: **22.24.0**, **24.24.0**, and **26.15.1** remain current (2026-12-09: CVE-2026-143941 / CVE-2026-143942 / CVE-2026-143943 / CVE-2026-143948 on 22/24/26; 2026-12-17: CVE-2026-143945 `JSON.parse` memory corruption / RCE on the 26.x line only, fixed in 26.15.1). Package `engines` stay `>=20`. CI stays on Node 24.
+- npm audit remains **12** findings (5 moderate, 4 high, 3 critical). None have a safe within-major fix:
+  - **zod** GHSA-mrhx-c7xc-m3w5 (High: memory exhaustion on oversized constrained collections; patched in 4.6.6+). Direct dep is zod 3.x; zod 4 is a breaking major. Held.
+  - **deepmerge-ts** GHSA-ggr8-5vv4-36mx (High: stack exhaustion on recursive graphs; patched in 8.x). Comes through `prisma@6.19.3` → `@prisma/config`. Prisma 7/8 are held. Held.
+  - **happy-dom** Critical VM-context-escape RCE and siblings (GHSA-37j7-fg3j-429f and related). Dev-only Admin DOM tests. Fix is happy-dom 21. Held.
+  - **tinypool** Critical prototype-pollution RCE (GHSA-5gmw-xhrv-c9v3 / GHSA-85c8-ppgw-ccpr). Comes through vitest 3. Fix is vitest 5. Held.
+  - **vitest / @vitest/mocker** Moderate path traversal and mock injection (GHSA-82fw-gwwq-j7x9 / GHSA-qxg6-89mg-rqv8). Fix is vitest 4.1.12 / 5. Held.
+  - **glob** GHSA-3g3m-2fjr-6pw4 (Moderate: AbortSignal cancellation bypass). glob 10.5.0 is latest 10.x; the patch is glob 14/15. Held.
+  - **minimatch** GHSA-g3hv-75wg-m249 / GHSA-c859-jr93-m5j4 (Moderate). glob 10 pins minimatch 9.0.9; a 11.x override would be a major for that tree. Held.
+- Malicious-package check: the lockfile does not include `express-helmet` (GHSA-w7c4-444m-w3r7) or `dynamoveto` (GHSA-c868-r8q9-g695). Direct dep is `helmet` 8.3.1.
+- December 2026 GitHub Actions / preview-build secret-theft campaigns (`massimotest2028` / `nespresso2020`) targeted `pull_request_target`, `workflow_run` checkout of fork heads, and Vercel/Netlify preview secrets. This repo's CI is `push` + `pull_request` on `ubuntu-latest` with no registry tokens. Release publish remains OIDC-only. No Dockerfiles in the repo.
+
+### Dependency upgrades
+
+- `typescript-eslint` 8.76.0 → 8.77.0, including the matching `@typescript-eslint/*` (optional rules `no-unused-destructure-type-properties` / `no-unsafe-operand`; parser file-level JSX pragma comments; typescript-estree errors on instantiation expressions as assignment targets). This repo uses `tseslint.configs.recommended` (not type-checked). Canary 8.77.1-alpha.* is not taken.
+- Other direct dependencies were already at the latest within-major version in the lockfile and were not changed.
+
+### Internal/CI
+
+- Bump the package version to 1.2.2, update Admin fixtures, and rebuild the Admin bundle so the footer and menu show v1.2.2.
+- Operations docs (English and 中文) re-check the Node current builds as of 2026-12-27: 22.24.0, 24.24.0, and 26.15.1. `engines` and CI Node 24 are unchanged.
+- Runtime docs (English and 中文): llama.cpp latest stable remains v1.2.0 (2026-12-16; nightlies through b13726). vLLM latest stable is now **0.36.0** (2026-12-25). Omni still uses `vllm serve`; `python -m vllm.entrypoints.openai.api_server` remains a deprecated shim until v0.37.0. mlx-lm remains 0.32.2. Ollama **v0.40.26**. Omni spawn flags, health checks, and the Ollama `/v1/chat/completions` proxy are unchanged.
+- GitHub Actions stay on floating majors `actions/checkout@v7`, `actions/setup-node@v7`, `softprops/action-gh-release@v3` (latest 7.0.1 / 7.2.0 / **3.1.1**). SHA pinning is not added. Release still publishes with OIDC only.
+
+GitHub Release: https://github.com/yanshekki/ysk-omni/releases/tag/v1.2.2
+Compare: https://github.com/yanshekki/ysk-omni/compare/v1.2.1...v1.2.2
+
 ## 1.2.1 — 2026-12-21
 
 ### Fixes
